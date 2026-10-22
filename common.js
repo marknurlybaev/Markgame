@@ -1,0 +1,9 @@
+// Общие функции: звук через WebAudio
+const SFX=(()=>{let ctx=null,muted=localStorage.getItem('mg_mute')==='1';
+function c(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx}
+function tone(f,d=0.1,type='square',vol=0.08,slide=0){if(muted)return;const a=c();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),a.currentTime+d);g.gain.setValueAtTime(vol,a.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}
+function noise(d=0.1,vol=0.1,freq=1200){if(muted)return;const a=c();if(!a)return;const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=a.createGain();g.gain.value=vol;s.connect(f);f.connect(g);g.connect(a.destination);s.start()}
+return{tone,noise,unlock:c,toggle(){muted=!muted;localStorage.setItem('mg_mute',muted?'1':'0');return muted},get muted(){return muted}}})();
+function bestScore(key,val){const k='mg_best_'+key;let b=+localStorage.getItem(k)||0;if(val!==undefined&&val>b){b=val;localStorage.setItem(k,b)}return b}
+// Кнопки-касания: связываем кнопку с объектом keys
+function bindTouch(btn,keys,code){const on=e=>{e.preventDefault();keys[code]=true;btn.classList.add('on')},off=e=>{e.preventDefault();keys[code]=false;btn.classList.remove('on')};btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off)}

@@ -1,0 +1,22 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#07070f;color:#e8f6ff;font-family:"Segoe UI",Roboto,Arial,sans-serif;overflow-x:hidden}
+.topbar{position:fixed;top:0;left:0;right:0;height:52px;display:flex;align-items:center;gap:14px;padding:0 14px;background:rgba(8,8,20,.85);border-bottom:1px solid #1d2b55;z-index:20;backdrop-filter:blur(6px)}
+.back{color:#0ff;text-decoration:none;font-weight:700;border:2px solid #0ff;border-radius:10px;padding:6px 14px;box-shadow:0 0 10px #0ff6;transition:.15s;cursor:pointer;background:none;font-size:15px}
+.back:hover{background:#0ff;color:#000}
+.gtitle{font-size:20px;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,#0ff,#f0f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hint{margin-left:auto;font-size:13px;color:#8fa3c8}
+.stage{position:fixed;top:52px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
+canvas.game{display:block;max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 0 30px #0ff3,0 0 2px #0ff;background:#000;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(5,5,15,.82);text-align:center;padding:20px;z-index:10}
+.overlay.hidden{display:none}
+.overlay h1{font-size:44px;background:linear-gradient(90deg,#0ff,#f0f,#ff0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #f0f8)}
+.overlay p{color:#bcd;max-width:560px;line-height:1.5}
+.btn{font-size:20px;font-weight:800;color:#000;background:linear-gradient(90deg,#0ff,#3cf);border:none;border-radius:12px;padding:12px 30px;cursor:pointer;box-shadow:0 0 18px #0ff8;transition:.15s}
+.btn:hover{transform:scale(1.06);box-shadow:0 0 28px #0ff}
+.btn.pink{background:linear-gradient(90deg,#f0f,#f6a)}
+.touch{position:fixed;bottom:12px;display:none;gap:10px;z-index:15}
+.touch button{width:70px;height:70px;border-radius:50%;border:2px solid #0ff8;background:rgba(0,255,255,.12);color:#fff;font-size:24px;font-weight:800;user-select:none;-webkit-user-select:none;touch-action:none}
+.touch button.on{background:rgba(0,255,255,.45)}
+@media (pointer:coarse){.touch{display:flex}.hint{display:none}}
+kbd{background:#1a2142;border:1px solid #3a4a80;border-radius:5px;padding:1px 6px;font-family:monospace;color:#fff}

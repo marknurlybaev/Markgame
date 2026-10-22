@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MarkGame — игры Марка</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="common.css">
+<style>
+body{background:radial-gradient(ellipse at top,#1a0838 0%,#07070f 55%) fixed;min-height:100%}
+#bgfx{position:fixed;inset:0;z-index:-1}
+header{text-align:center;padding:50px 20px 20px}
+.logo{font-size:clamp(56px,11vw,120px);font-weight:900;letter-spacing:4px;font-style:italic;
+ background:linear-gradient(90deg,#00f0ff,#ff00e6,#ffe600,#00f0ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+ animation:sh 6s linear infinite;filter:drop-shadow(0 0 18px #f0f8) drop-shadow(0 0 4px #0ff)}
+@keyframes sh{to{background-position:300% 0}}
+.tag{color:#9fb3e0;font-size:18px;margin-top:6px}
+.tag b{color:#0ff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:26px;max-width:1200px;margin:30px auto 40px;padding:0 20px}
+.card{background:linear-gradient(160deg,#121735,#0b0d1e);border:2px solid #232c5c;border-radius:20px;overflow:hidden;cursor:pointer;transition:.2s;display:flex;flex-direction:column;text-decoration:none;color:inherit}
+.card:hover{transform:translateY(-8px) scale(1.02);border-color:var(--c);box-shadow:0 0 30px var(--c),inset 0 0 20px rgba(255,255,255,.03)}
+.card canvas{width:100%;height:180px;display:block;background:#000}
+.card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h2{font-size:22px;color:#fff;text-shadow:0 0 10px var(--c)}
+.card p{color:#a8b6d8;font-size:14px;line-height:1.45;flex:1}
+.card .meta{font-size:12px;color:#6f80aa}
+.card .play{align-self:flex-start;margin-top:6px;font-size:17px;font-weight:800;color:#000;background:var(--c);border:none;border-radius:10px;padding:10px 26px;box-shadow:0 0 14px var(--c);cursor:pointer}
+.badge{position:absolute;margin:10px;background:#f0f;color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:3px 8px;box-shadow:0 0 10px #f0f}
+.wrap{position:relative}
+footer{text-align:center;color:#56628a;padding:20px 0 40px;font-size:13px}
+.sound{position:fixed;top:14px;right:14px;background:#111a;border:1px solid #345;color:#fff;border-radius:10px;padding:6px 10px;cursor:pointer;font-size:18px;z-index:5}
+</style></head><body>
+<canvas id="bgfx"></canvas>
+<button class="sound" id="snd" title="Звук">🔊</button>
+<header><div class="logo">MarkGame</div><div class="tag">Крутые игры от <b>Марка</b> · гонки, перестрелки и рекорды!</div></header>
+<div class="grid">
+ <a class="card" href="games/racer.html" style="--c:#00f0ff"><div class="wrap"><span class="badge">ХИТ</span><canvas data-p="racer" width="540" height="270"></canvas></div><div class="body"><h2>🏎️ Ночная Трасса</h2><p>Гонка на суперкаре по ночному шоссе. Выбери машину, уворачивайся от трафика, жми нитро и проезжай впритирку ради бонусов!</p><div class="meta">← → руль · ↑ газ · Пробел нитро · Рекорд: <span data-best="racer"></span></div><button class="play">Играть</button></div></a>
+ <a class="card" href="games/shooter.html" style="--c:#ff8a1e"><div class="wrap"><span class="badge">НОВИНКА</span><canvas data-p="shooter" width="540" height="270"></canvas></div><div class="body"><h2>🎯 Спецназ: Операция «Тайфун»</h2><p>Тактический бой: ты и отряд Спецназа против наёмников. Не дай заложить бомбу на точках A и B, а если заложили — разминируй!</p><div class="meta">WASD · мышь · R перезарядка · E разминировать · Рекорд: <span data-best="shooter"></span></div><button class="play">Играть</button></div></a>
+ <a class="card" href="games/drag.html" style="--c:#ffe600"><div class="wrap"><canvas data-p="drag" width="540" height="270"></canvas></div><div class="body"><h2>🚦 Драг 402</h2><p>Заезд на 402 метра! Стартуй на зелёный, переключай передачи в зелёной зоне тахометра и обгоняй соперников одного за другим.</p><div class="meta">Пробел — старт и передача · N нитро · Побед: <span data-best="drag"></span></div><button class="play">Играть</button></div></a>
+ <a class="card" href="games/aim.html" style="--c:#ff00e6"><div class="wrap"><canvas data-p="aim" width="540" height="270"></canvas></div><div class="body"><h2>🎯 Неоновый Тир</h2><p>Тренируй меткость! Сбивай неоновые мишени за 60 секунд, собирай комбо и золотые звёзды. Красные мишени не трогай!</p><div class="meta">Мышь / касание · Рекорд: <span data-best="aim"></span></div><button class="play">Играть</button></div></a>
+</div>
+<footer>MarkGame © 2026 · Сделано для Марка · Рекорды сохраняются в этом браузере</footer>
+<script src="common.js"></script>
+<script>
+document.querySelectorAll('[data-best]').forEach(s=>s.textContent=bestScore(s.dataset.best));
+const snd=document.getElementById('snd');const upd=()=>snd.textContent=SFX.muted?'🔇':'🔊';upd();snd.onclick=()=>{SFX.toggle();upd()};
+document.querySelectorAll('.card').forEach(c=>c.addEventListener('mouseenter',()=>SFX.tone(700,.04,'triangle',.03)));
+// фон: неоновая сетка и звёзды
+const bf=document.getElementById('bgfx'),bx=bf.getContext('2d');let st=[];function rs(){bf.width=innerWidth;bf.height=innerHeight;st=[];for(let i=0;i<140;i++)st.push([Math.random()*bf.width,Math.random()*bf.height,Math.random()*1.8,Math.random()*7])}rs();addEventListener('resize',rs);
+function bgDraw(t){const w=bf.width,h=bf.height;bx.clearRect(0,0,w,h);for(const s of st){bx.fillStyle=`rgba(255,255,255,${.25+.25*Math.sin(t/700+s[3])})`;bx.fillRect(s[0],s[1],s[2],s[2])}
+ bx.strokeStyle='rgba(255,0,230,.12)';const hz=h*.7;for(let x=-w;x<2*w;x+=80){bx.beginPath();bx.moveTo(w/2+(x-w/2)*.2,hz);bx.lineTo(x,h);bx.stroke()}for(let i=0;i<10;i++){const y=hz+(h-hz)*Math.pow(((i+(t/2000)%1)/10),1.8);bx.beginPath();bx.moveTo(0,y);bx.lineTo(w,y);bx.stroke()}}
+// превью
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function topCar(c,x,y,col,rot=0){c.save();c.translate(x,y);c.rotate(rot);c.fillStyle='rgba(0,0,0,.5)';rr(c,-18,-32,40,72,10);c.fill();c.fillStyle='#000';c.fillRect(-23,-26,6,16);c.fillRect(17,-26,6,16);c.fillRect(-23,12,6,16);c.fillRect(17,12,6,16);
+ const g=c.createLinearGradient(-20,0,20,0);g.addColorStop(0,'#222');g.addColorStop(.5,col);g.addColorStop(1,'#222');c.fillStyle=g;rr(c,-20,-36,40,72,12);c.fill();c.fillStyle='#102030';c.fillRect(-14,-10,28,10);c.fillRect(-13,16,26,7);c.fillStyle='#fff8d0';c.fillRect(-16,-34,7,3);c.fillRect(9,-34,7,3);c.fillStyle='#f22';c.fillRect(-16,32,8,3);c.fillRect(8,32,8,3);c.restore()}
+const P={
+ racer(c,t){c.fillStyle='#07140e';c.fillRect(0,0,540,270);c.save();c.translate(270,135);c.rotate(-Math.PI/2);c.translate(-135,-270);
+  c.fillStyle='#20232b';c.fillRect(40,0,190,540);c.fillStyle='#fff';c.fillRect(36,0,3,540);c.fillRect(231,0,3,540);const o=(t/2)%60;c.fillStyle='rgba(255,255,255,.7)';for(const x of[87,135,182])for(let y=o-60;y<540;y+=60)c.fillRect(x,y,3,30);
+  topCar(c,110,(t/6)%700-100,'#4caf50');topCar(c,205,((t/4)+300)%700-100,'#e0e0e0');topCar(c,160,(t/9+200)%700-100,'#ff9800');
+  c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(0,420,0,250);g.addColorStop(0,'rgba(255,250,200,.3)');g.addColorStop(1,'rgba(255,250,200,0)');c.fillStyle=g;c.beginPath();c.moveTo(140,420);c.lineTo(170,420);c.lineTo(210,250);c.lineTo(100,250);c.fill();c.restore();
+  c.fillStyle='#8ff';c.shadowColor='#0ff';c.shadowBlur=20;c.beginPath();c.moveTo(145,490);c.lineTo(165,490);c.lineTo(155,520+Math.random()*15);c.fill();c.shadowBlur=0;topCar(c,155+Math.sin(t/400)*25,455,'#ffd400');c.restore();
+  c.fillStyle='rgba(5,8,20,.8)';c.beginPath();c.arc(480,210,45,0,7);c.fill();c.strokeStyle='#0ff';c.lineWidth=2;c.stroke();const a=Math.PI*.75+Math.PI*1.5*(.6+.15*Math.sin(t/500));c.strokeStyle='#f0f';c.lineWidth=3;c.beginPath();c.moveTo(480,210);c.lineTo(480+Math.cos(a)*35,210+Math.sin(a)*35);c.stroke();c.fillStyle='#fff';c.font='bold 14px sans-serif';c.textAlign='center';c.fillText(Math.round(250+40*Math.sin(t/500)),480,238)},
+ shooter(c,t){c.fillStyle='#1b1e28';c.fillRect(0,0,540,270);c.strokeStyle='rgba(255,255,255,.04)';for(let x=0;x<540;x+=30){c.beginPath();c.moveTo(x,0);c.lineTo(x,270);c.stroke()}for(let y=0;y<270;y+=30){c.beginPath();c.moveTo(0,y);c.lineTo(540,y);c.stroke()}
+  c.fillStyle='rgba(255,60,90,.18)';c.fillRect(390,20,130,100);c.fillStyle='rgba(255,60,90,.4)';c.font='bold 60px sans-serif';c.textAlign='center';c.fillText('A',455,92);
+  const wall=(x,y,w,h)=>{c.fillStyle='#2c3554';c.fillRect(x,y,w,h);c.strokeStyle='rgba(0,255,255,.45)';c.lineWidth=2;c.strokeRect(x,y,w,h)};wall(200,0,30,130);wall(300,170,170,30);wall(80,200,90,30);
+  const crate=(x,y)=>{c.fillStyle='#8a5a2b';c.fillRect(x,y,30,30);c.strokeStyle='#5e3b17';c.lineWidth=3;c.strokeRect(x+3,y+3,24,24);c.beginPath();c.moveTo(x+4,y+4);c.lineTo(x+26,y+26);c.moveTo(x+26,y+4);c.lineTo(x+4,y+26);c.stroke()};crate(260,60);crate(290,60);crate(110,90);
+  const man=(x,y,a,col,dk)=>{c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#222';c.fillRect(4,-3,28,6);c.fillStyle=col;c.beginPath();c.arc(0,0,12,0,7);c.fill();c.fillStyle=dk;c.beginPath();c.arc(-1,0,7,0,7);c.fill();c.restore()};
+  const px=100+Math.sin(t/900)*30,py=150,ex=420,ey=80+Math.sin(t/700)*25,a=Math.atan2(ey-py,ex-px);
+  man(px,py,a,'#2f8cff','#123e80');man(60,60,0.3,'#2f8cff','#123e80');man(ex,ey,a+Math.PI,'#ff8a1e','#8a3d00');man(470,240,-2.5,'#ff8a1e','#8a3d00');
+  if((t/150|0)%3===0){c.strokeStyle='#7df9ff';c.lineWidth=2;c.beginPath();c.moveTo(px+Math.cos(a)*34,py+Math.sin(a)*34);c.lineTo(ex,ey);c.stroke();c.fillStyle='#fff6a0';c.beginPath();c.arc(px+Math.cos(a)*36,py+Math.sin(a)*36,6,0,7);c.fill()}
+  c.strokeStyle='#0f8';c.lineWidth=2;c.beginPath();c.arc(ex,ey,10,0,7);c.stroke();
+  c.fillStyle='rgba(5,8,20,.85)';c.fillRect(200,6,140,30);c.fillStyle='#6cf';c.font='bold 18px sans-serif';c.fillText('2',225,28);c.fillStyle='#fa5';c.fillText('1',315,28);c.fillStyle='#fff';c.fillText('1:24',270,28);
+  c.fillStyle='rgba(5,8,20,.85)';c.fillRect(430,232,100,30);c.fillStyle='#fff';c.fillText('24 / 90',480,254)},
+ drag(c,t){const g=c.createLinearGradient(0,0,0,270);g.addColorStop(0,'#090320');g.addColorStop(.55,'#2a0b45');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,540,270);
+  c.fillStyle='#ff3fa4';c.shadowColor='#f0f';c.shadowBlur=30;c.beginPath();c.arc(400,120,45,Math.PI,0);c.fill();c.shadowBlur=0;
+  for(let x=-((t/20)%60),i=0;x<540;x+=60,i++){c.fillStyle='#120a28';const h=30+((i*37)%70);c.fillRect(x,120-h,50,h)}
+  c.fillStyle='#16161c';c.fillRect(0,130,540,140);c.fillStyle='#fff';for(let x=-((t/2)%50);x<540;x+=50)c.fillRect(x,198,25,3);
+  const car=(x,y,col)=>{c.save();c.translate(x,y);const gg=c.createLinearGradient(0,-20,0,15);gg.addColorStop(0,col);gg.addColorStop(1,'#000');c.fillStyle=gg;c.beginPath();c.moveTo(-46,10);c.lineTo(-46,-4);c.lineTo(-18,-12);c.lineTo(-6,-24);c.lineTo(16,-24);c.lineTo(30,-12);c.lineTo(48,-6);c.lineTo(50,8);c.lineTo(46,14);c.lineTo(-44,14);c.fill();c.fillStyle='#0b1a2a';c.beginPath();c.moveTo(-12,-12);c.lineTo(-3,-21);c.lineTo(14,-21);c.lineTo(25,-12);c.fill();c.fillStyle='#000';c.beginPath();c.arc(-28,14,10,0,7);c.arc(30,14,10,0,7);c.fill();c.fillStyle='#fffbd0';c.fillRect(44,-5,6,4);c.restore()};
+  car(250+Math.sin(t/800)*20,180,'#00e5ff');car(270,245,'#ffd400');c.fillStyle='#8ff';c.shadowColor='#0ff';c.shadowBlur=15;c.beginPath();c.moveTo(224,249);c.lineTo(190-Math.random()*15,252);c.lineTo(224,255);c.fill();c.shadowBlur=0;
+  c.fillStyle='#111';c.fillRect(40,20,40,110);['#ffb300','#ffb300','#ffb300','#00ff66'].forEach((col,i)=>{const on=((t/600|0)%5)>i;c.fillStyle=on?col:'#222';c.shadowColor=col;c.shadowBlur=on?18:0;c.beginPath();c.arc(60,36+i*26,10,0,7);c.fill()});c.shadowBlur=0},
+ aim(c,t){const g=c.createLinearGradient(0,0,0,270);g.addColorStop(0,'#0a0420');g.addColorStop(1,'#001a2a');c.fillStyle=g;c.fillRect(0,0,540,270);
+  c.strokeStyle='rgba(255,0,255,.2)';for(let x=-540;x<1080;x+=50){c.beginPath();c.moveTo(270+(x-270)*.3,170);c.lineTo(x,270);c.stroke()}
+  const tg=(x,y,r,col)=>{c.shadowColor=col;c.shadowBlur=18;for(let i=3;i>0;i--){c.fillStyle=i%2?col:'#0b0b1e';c.beginPath();c.arc(x,y,r*i/3,0,7);c.fill()}c.shadowBlur=0};
+  tg(120,90,34+Math.sin(t/300)*3,'#00f0ff');tg(300,160+Math.sin(t/500)*30,26,'#00f0ff');tg(430,80,22,'#ffd400');c.fillStyle='#fff';c.font='bold 22px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('★',430,81);c.textBaseline='alphabetic';tg(470,200,24,'#ff2244');
+  const mx=300+Math.cos(t/700)*120,my=140+Math.sin(t/500)*60;c.strokeStyle='#0f8';c.lineWidth=2;c.beginPath();c.arc(mx,my,14,0,7);c.moveTo(mx-22,my);c.lineTo(mx+22,my);c.moveTo(mx,my-22);c.lineTo(mx,my+22);c.stroke();
+  c.fillStyle='#f0f';c.font='bold 18px sans-serif';c.fillText('Комбо x12',470,30)}};
+const cvs=[...document.querySelectorAll('canvas[data-p]')];
+function frame(t){bgDraw(t);for(const cv of cvs){const c=cv.getContext('2d');c.save();P[cv.dataset.p](c,t);c.restore()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></body></html>

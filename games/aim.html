@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Неоновый Тир — MarkGame</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../common.css"><style>canvas.game{cursor:none}</style></head><body>
+<div class="topbar"><a class="back" href="../index.html">← Назад</a><div class="gtitle">Неоновый Тир</div><div class="hint">Мышь — прицел · <kbd>ЛКМ</kbd> — выстрел · <kbd>P</kbd> пауза · <kbd>M</kbd> звук</div></div>
+<div class="stage"><canvas id="c" class="game" width="1100" height="700"></canvas>
+<div class="overlay" id="menu"><h1>Неоновый Тир</h1><p>Сбивай неоновые мишени, пока они не исчезли! Попадай без промахов — растёт комбо и множитель очков. ⭐ Золотые мишени дают много очков и +3 секунды. 💣 Красные с крестиком — не трогай, отнимут время! Мишени становятся меньше и быстрее.</p><button class="btn" id="start">Старт (60 секунд)</button></div>
+<div class="overlay hidden" id="over"><h1>Время вышло!</h1><p id="res"></p><button class="btn" id="again">Ещё раз</button></div>
+<div class="overlay hidden" id="pause"><h1>Пауза</h1><button class="btn" id="resume">Продолжить</button></div></div>
+<script src="../common.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=1100,H=700;
+let state='menu',targets,parts,pops,score,combo,maxCombo,hits,shots,time,spawnT,elapsed,mouse={x:W/2,y:H/2},stars=[],shake=0;
+for(let i=0;i<120;i++)stars.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2,p:Math.random()*7});
+function setMouse(e){const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height}
+addEventListener('pointermove',setMouse);
+cv.addEventListener('pointerdown',e=>{setMouse(e);SFX.unlock();if(state==='play')shoot()});
+addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape')togglePause();if(e.code==='KeyM')SFX.toggle()});
+function start(){targets=[];parts=[];pops=[];score=0;combo=0;maxCombo=0;hits=0;shots=0;time=60;spawnT=0;elapsed=0;state='play';
+ document.getElementById('menu').classList.add('hidden');document.getElementById('over').classList.add('hidden')}
+function level(){return 1+Math.floor(elapsed/10)}
+function spawn(){const lv=level();const r=Math.max(16,44-lv*4-Math.random()*8);const roll=Math.random();
+ const type=roll<.08?'gold':(lv>=2&&roll<.2)?'bomb':'normal';
+ const sp=lv>=3?(40+lv*25)*(Math.random()<.6?1:0):0,a=Math.random()*7;
+ targets.push({x:r+60+Math.random()*(W-2*r-120),y:r+80+Math.random()*(H-2*r-140),r:type==='gold'?r*.8:r,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:Math.max(1.1,2.8-lv*.25)*(type==='bomb'?1.3:1),age:0,type})}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*7,s=80+Math.random()*320;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.5+Math.random()*.4,c})}}
+function pop(t,x,y,c){pops.push({t,x,y,c,life:1})}
+function shoot(){shots++;let hit=null;for(let i=targets.length-1;i>=0;i--){const t=targets[i];if(Math.hypot(t.x-mouse.x,t.y-mouse.y)<t.r*Math.min(1,t.age*6)+4){hit=t;break}}
+ if(!hit){combo=0;SFX.noise(.05,.05,2000);pop('мимо',mouse.x,mouse.y,'#888');return}
+ targets.splice(targets.indexOf(hit),1);
+ if(hit.type==='bomb'){combo=0;time=Math.max(0,time-5);shake=.4;burst(hit.x,hit.y,'#f33',30);pop('-5 сек',hit.x,hit.y,'#f44');SFX.tone(150,.3,'sawtooth',.1,-100);return}
+ hits++;combo++;maxCombo=Math.max(maxCombo,combo);const mult=1+Math.floor(combo/5);
+ const d=Math.hypot(hit.x-mouse.x,hit.y-mouse.y)/hit.r,bull=d<.3;
+ let pts=(hit.type==='gold'?300:100)+(bull?50:0)+Math.round((1-hit.age/hit.life)*50);pts*=mult;score+=pts;
+ if(hit.type==='gold'){time+=3;pop('+'+pts+' ⭐ +3с',hit.x,hit.y,'#ff0')}else pop((bull?'В ЯБЛОЧКО! ':'')+'+'+pts,hit.x,hit.y,bull?'#0f8':'#0ff');
+ burst(hit.x,hit.y,hit.type==='gold'?'#ff0':'#0ff',22);SFX.tone(600+Math.min(combo,20)*40,.08,'square',.06);}
+function togglePause(){if(state==='play'){state='pause';document.getElementById('pause').classList.remove('hidden')}else if(state==='pause'){state='play';document.getElementById('pause').classList.add('hidden');last=performance.now()}}
+document.getElementById('start').onclick=start;document.getElementById('again').onclick=start;document.getElementById('resume').onclick=togglePause;
+function end(){state='over';const best=bestScore('aim',score);const acc=shots?Math.round(hits/shots*100):0;
+ document.getElementById('res').innerHTML=`Очки: <b style="color:#0ff;font-size:30px">${score}</b><br>Попаданий: ${hits} · Точность: <b>${acc}%</b> · Макс. комбо: ${maxCombo}<br>Звание: <b style="color:#f0f">${score>25000?'Легенда тира 👑':score>15000?'Снайпер 🎯':score>8000?'Меткий стрелок':score>3000?'Новичок с потенциалом':'Стажёр'}</b><br>Рекорд: <b style="color:#ff0">${best}</b>`;
+ document.getElementById('over').classList.remove('hidden')}
+function update(dt){time-=dt;elapsed+=dt;shake=Math.max(0,shake-dt);if(time<=0){time=0;end();return}
+ spawnT-=dt;const lv=level();if(spawnT<=0){spawn();if(lv>=4&&Math.random()<.3)spawn();spawnT=Math.max(.35,1-lv*.1)}
+ for(const t of targets){t.age+=dt;t.x+=t.vx*dt;t.y+=t.vy*dt;if(t.x<t.r||t.x>W-t.r)t.vx*=-1;if(t.y<t.r+60||t.y>H-t.r)t.vy*=-1}
+ const gone=targets.filter(t=>t.age>t.life);if(gone.some(t=>t.type!=='bomb'))combo=0;targets=targets.filter(t=>t.age<=t.life);
+ for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.92;p.vy*=.92;p.t-=dt}parts=parts.filter(p=>p.t>0);
+ for(const p of pops){p.y-=50*dt;p.life-=dt}pops=pops.filter(p=>p.life>0)}
+function draw(now){ctx.save();if(shake)ctx.translate((Math.random()-.5)*20*shake,(Math.random()-.5)*20*shake);
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a0420');g.addColorStop(1,'#001a2a');ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
+ for(const s of stars){ctx.fillStyle=`rgba(255,255,255,${.3+.3*Math.sin(now/600+s.p)})`;ctx.fillRect(s.x,s.y,s.s,s.s)}
+ ctx.strokeStyle='rgba(255,0,255,.15)';ctx.lineWidth=1;for(let x=-W;x<W*2;x+=60){ctx.beginPath();ctx.moveTo(W/2+(x-W/2)*.3,H*.62);ctx.lineTo(x,H);ctx.stroke()}for(let i=0;i<8;i++){const y=H*.62+(H*.38)*Math.pow(i/8,1.6)+((now/40)%20)*(i/8);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ if(targets)for(const t of targets){const k=Math.min(1,t.age*6),fade=t.life-t.age<.4?(t.life-t.age)/.4:1,r=t.r*k;ctx.globalAlpha=fade;
+  const c=t.type==='gold'?'#ffd400':t.type==='bomb'?'#ff2244':'#00f0ff';ctx.shadowColor=c;ctx.shadowBlur=20;
+  for(let i=3;i>0;i--){ctx.fillStyle=i%2?c:'#0b0b1e';ctx.beginPath();ctx.arc(t.x,t.y,r*i/3,0,7);ctx.fill()}ctx.shadowBlur=0;
+  if(t.type==='bomb'){ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(t.x-r*.5,t.y-r*.5);ctx.lineTo(t.x+r*.5,t.y+r*.5);ctx.moveTo(t.x+r*.5,t.y-r*.5);ctx.lineTo(t.x-r*.5,t.y+r*.5);ctx.stroke()}
+  if(t.type==='gold'){ctx.fillStyle='#fff';ctx.font=`bold ${r|0}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',t.x,t.y+1);ctx.textBaseline='alphabetic'}
+  ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(t.x,t.y,r+6,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-t.age/t.life));ctx.stroke();ctx.globalAlpha=1}
+ if(parts)for(const p of parts){ctx.globalAlpha=Math.min(1,p.t*2);ctx.fillStyle=p.c;ctx.fillRect(p.x-2,p.y-2,4,4)}ctx.globalAlpha=1;
+ if(pops)for(const p of pops){ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.c;ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.fillText(p.t,p.x,p.y-20)}ctx.globalAlpha=1;
+ ctx.restore();
+ if(state!=='menu'){ctx.fillStyle='rgba(5,5,20,.8)';ctx.fillRect(0,0,W,52);ctx.font='bold 26px sans-serif';ctx.textAlign='left';ctx.fillStyle='#0ff';ctx.fillText('Очки: '+score,20,36);
+  ctx.textAlign='center';ctx.fillStyle=time<10?'#f44':'#fff';ctx.fillText('⏱ '+time.toFixed(1),W/2,36);
+  ctx.textAlign='right';ctx.fillStyle='#f0f';ctx.fillText('Комбо x'+combo+'  (множитель ×'+(1+Math.floor(combo/5))+')',W-20,36);
+  ctx.font='13px sans-serif';ctx.fillStyle='#9ab';ctx.textAlign='left';ctx.fillText('Уровень '+level()+' · Точность '+(shots?Math.round(hits/shots*100):100)+'% · Рекорд '+bestScore('aim'),20,70)}
+ ctx.strokeStyle='#0f8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mouse.x,mouse.y,14,0,7);ctx.moveTo(mouse.x-22,mouse.y);ctx.lineTo(mouse.x-6,mouse.y);ctx.moveTo(mouse.x+6,mouse.y);ctx.lineTo(mouse.x+22,mouse.y);ctx.moveTo(mouse.x,mouse.y-22);ctx.lineTo(mouse.x,mouse.y-6);ctx.moveTo(mouse.x,mouse.y+6);ctx.lineTo(mouse.x,mouse.y+22);ctx.stroke();ctx.fillStyle='#f0f';ctx.fillRect(mouse.x-1.5,mouse.y-1.5,3,3)}
+let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state==='play')update(dt);draw(now);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>
