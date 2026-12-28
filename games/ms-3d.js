@@ -943,6 +943,7 @@ window.MS3D = (function () {
       map: makeWatchDial(), emissive: 0x1f6a38, emissiveIntensity: 0.35,
       metalness: 0.2, roughness: 0.28
     });
+    sharedGeos.tacticalSleeve = makeTacticalSleeveGeometry();
   }
 
   // Hand local frame: the gripped object runs along local Z through the origin.
@@ -950,7 +951,8 @@ window.MS3D = (function () {
   let HS = 1; // -1 builds a left hand (mirror on X)
   function hSphere(parent, mat, x, y, z, sx, sy, sz, seg) {
     x *= HS;
-    const m = new T.Mesh(new T.SphereGeometry(1, seg || 14, Math.max(8, (seg || 14) - 4)), mat);
+    const radial = Math.max(20, seg || 20);
+    const m = new T.Mesh(new T.SphereGeometry(1, radial, Math.max(14, Math.floor(radial * 0.72))), mat);
     m.position.set(x, y, z);
     m.scale.set(sx, sy, sz);
     parent.add(m);
@@ -961,7 +963,7 @@ window.MS3D = (function () {
     ax *= HS; bx *= HS;
     const dx = bx - ax, dy = by - ay, dz = bz - az;
     const len = Math.hypot(dx, dy, dz) || 0.001;
-    const geo = new T.CapsuleGeometry(radius, Math.max(0.002, len), 4, 12);
+    const geo = new T.CapsuleGeometry(radius, Math.max(0.002, len), 6, 18);
     const m = new T.Mesh(geo, mat);
     m.position.set((ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5);
     m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(dx / len, dy / len, dz / len));
@@ -1002,12 +1004,93 @@ window.MS3D = (function () {
     arm.add(wg);
   }
 
+  const tacticalSleeveProfile = [
+    [0.045, 0.034, 0.037, 0.000, 0.000],
+    [0.095, 0.036, 0.040, -0.001, 0.001],
+    [0.200, 0.044, 0.048, -0.003, 0.001],
+    [0.340, 0.052, 0.055, -0.008, 0.001],
+    [0.490, 0.058, 0.060, -0.013, 0.000],
+    [0.630, 0.054, 0.057, -0.017, -0.002],
+    [0.775, 0.049, 0.053, -0.020, -0.003]
+  ];
+
+  function sleeveProfileAt(z) {
+    const p = tacticalSleeveProfile;
+    if (z <= p[0][0]) return { rx: p[0][1], ry: p[0][2], cx: p[0][3], cy: p[0][4] };
+    if (z >= p[p.length - 1][0]) {
+      const q = p[p.length - 1];
+      return { rx: q[1], ry: q[2], cx: q[3], cy: q[4] };
+    }
+    let i = 0;
+    while (i < p.length - 2 && z > p[i + 1][0]) i++;
+    const p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(p.length - 1, i + 2)];
+    const t = (z - p1[0]) / (p2[0] - p1[0]);
+    const catmull = (col) => 0.5 * (
+      2 * p1[col] + (-p0[col] + p2[col]) * t +
+      (2 * p0[col] - 5 * p1[col] + 4 * p2[col] - p3[col]) * t * t +
+      (-p0[col] + 3 * p1[col] - 3 * p2[col] + p3[col]) * t * t * t
+    );
+    return { rx: catmull(1), ry: catmull(2), cx: catmull(3), cy: catmull(4) };
+  }
+
+  function makeTacticalSleeveGeometry() {
+    const rings = 48, sides = 40, z0 = 0.045, z1 = 0.775;
+    const positions = [], uvs = [], indices = [];
+    for (let i = 0; i <= rings; i++) {
+      const v = i / rings, z = z0 + (z1 - z0) * v, p = sleeveProfileAt(z);
+      for (let j = 0; j <= sides; j++) {
+        const u = j / sides, a = u * Math.PI * 2;
+        const wristFold = 0.020 * Math.exp(-Math.pow((z - 0.105) / 0.040, 2)) * Math.cos(a * 2 + 0.5);
+        const cuffFold = -0.015 * Math.exp(-Math.pow((z - 0.175) / 0.035, 2)) * Math.cos(a * 2 - 0.3);
+        const elbowFold = 0.010 * Math.exp(-Math.pow((z - 0.645) / 0.060, 2)) * Math.sin(a * 3 + 0.4);
+        const fold = 1 + wristFold + cuffFold + elbowFold;
+        positions.push(p.cx + Math.cos(a) * p.rx * fold, p.cy + Math.sin(a) * p.ry * fold, z);
+        uvs.push(u, v);
+      }
+    }
+    for (let i = 0; i < rings; i++) {
+      for (let j = 0; j < sides; j++) {
+        const a = i * (sides + 1) + j, b = a + 1, d = a + sides + 1, c = d + 1;
+        indices.push(a, b, c, a, c, d);
+      }
+    }
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+
+  function addSleeveSeams(arm) {
+    const seamAngles = [0.72, Math.PI - 0.72];
+    for (const angle of seamAngles) {
+      const points = [];
+      for (let i = 0; i <= 22; i++) {
+        const z = 0.100 + (0.600 * i / 22), p = sleeveProfileAt(z);
+        const x = Math.cos(angle) * p.rx, y = Math.sin(angle) * p.ry;
+        const n = new T.Vector3(Math.cos(angle) / p.rx, Math.sin(angle) / p.ry, 0).normalize();
+        points.push(new T.Vector3(p.cx + x + n.x * 0.0012, p.cy + y + n.y * 0.0012, z));
+      }
+      arm.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), 32, 0.0011, 5, false), sharedMats.stitch));
+    }
+    for (const z of [0.105, 0.175, 0.645]) {
+      const points = [];
+      for (let i = 0; i < 48; i++) {
+        const a = i / 48 * Math.PI * 2, p = sleeveProfileAt(z);
+        const ripple = 0.001 * Math.sin(a * 3 + z * 18);
+        points.push(new T.Vector3(p.cx + Math.cos(a) * (p.rx + ripple), p.cy + Math.sin(a) * (p.ry + ripple), z + 0.0015 * Math.sin(a * 2)));
+      }
+      arm.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points, true, 'centripetal'), 48, 0.0010, 5, true), sharedMats.stitch));
+    }
+  }
+
   function addForearm(g, side, watch, armRot, wrist) {
     const arm = new T.Group();
     arm.position.set(wrist[0] * HS, wrist[1], wrist[2]);
     arm.rotation.set(armRot[0], armRot[1] * HS, armRot[2] * HS);
     // Smooth glove-to-wrist bridge (no gap or pinch between palm heel and cuff)
-    const wristBridge = new T.Mesh(new T.SphereGeometry(0.029, 14, 10), sharedMats.glove);
+    const wristBridge = new T.Mesh(new T.SphereGeometry(0.029, 24, 18), sharedMats.glove);
     wristBridge.scale.set(1.06, 0.90, 1.15);
     wristBridge.position.set(0, 0, -0.016);
     arm.add(wristBridge);
@@ -1058,21 +1141,12 @@ window.MS3D = (function () {
       buckle.position.set(0.038 * HS, 0.017, 0.036);
       arm.add(buckle);
     }
-    // Full-length anatomical tapered ripstop sleeve: wrist (0.0355) -> muscular forearm/elbow (0.054), length 0.72m
-    // Always extends cleanly past bottom/side edges on 16:9 desktop and portrait mobile screens
-    const sleeve = new T.Mesh(new T.CylinderGeometry(0.0355, 0.054, 0.72, 24), sharedMats.sleeve);
-    sleeve.rotation.x = Math.PI / 2;
-    sleeve.scale.set(1.06, 1.0, 0.94);
-    sleeve.position.set(0, 0, 0.415);
+    // Smooth, shaped ripstop sleeve follows the forearm from cuff to elbow.
+    const sleeve = new T.Mesh(sharedGeos.tacticalSleeve, sharedMats.sleeve);
+    sleeve.castShadow = true;
+    sleeve.receiveShadow = true;
     arm.add(sleeve);
-    // Subtle natural cloth folds along the forearm
-    for (let i = 0; i < 4; i++) {
-      const fold = new T.Mesh(new T.TorusGeometry(0.0372 + i * 0.0032, 0.0030, 6, 22), sharedMats.sleeve);
-      fold.scale.set(1.06, 0.94, 1.0);
-      fold.position.set(0, 0, 0.11 + i * 0.075);
-      fold.rotation.y = (i % 2 ? 0.08 : -0.08);
-      arm.add(fold);
-    }
+    addSleeveSeams(arm);
     if (watch && gloveLook.cat === 'default') addWatch(arm);
     g.add(arm);
     return arm;
