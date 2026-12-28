@@ -4,19 +4,22 @@
 <link rel="icon" href="data:,"><link rel="stylesheet" href="../common.css"><style>canvas.game{cursor:none}</style></head><body>
 <div class="topbar"><a class="back" href="../index.html">← Назад</a><div class="gtitle">Неоновый Тир</div><div class="hint">Мышь — прицел · <kbd>ЛКМ</kbd> — выстрел · <kbd>P</kbd> пауза · <kbd>M</kbd> звук</div></div>
 <div class="stage"><canvas id="c" class="game" width="1100" height="700"></canvas>
-<div class="overlay" id="menu"><h1>Неоновый Тир</h1><p>Сбивай неоновые мишени, пока они не исчезли! Попадай без промахов — растёт комбо и множитель очков. ⭐ Золотые мишени дают много очков и +3 секунды. 💣 Красные с крестиком — не трогай, отнимут время! Мишени становятся меньше и быстрее.</p><button class="btn" id="start">Старт (60 секунд)</button></div>
-<div class="overlay hidden" id="over"><h1>Время вышло!</h1><p id="res"></p><button class="btn" id="again">Ещё раз</button></div>
-<div class="overlay hidden" id="pause"><h1>Пауза</h1><button class="btn" id="resume">Продолжить</button></div></div>
+<div class="overlay" id="menu"><h1>Неоновый Тир</h1><p>Сбивай неоновые мишени, пока они не исчезли! Попадай без промахов — растёт комбо и множитель очков. ⭐ Золотые мишени дают много очков и +3 секунды. 💣 Красные с крестиком — не трогай, отнимут время! Мишени становятся меньше и быстрее.</p><button class="btn" id="start">Старт (60 секунд)</button><div><button type="button" class="mgp-btn" id="mgpAimMenu" data-paid="💎 +30 сек и ×2 очки — 50 ₽" data-free="👑 +30 сек и ×2 очки (0 ₽)">💎 +30 сек и ×2 очки — 50 ₽</button></div></div>
+<div class="overlay hidden" id="over"><h1>Время вышло!</h1><p id="res"></p><button class="btn" id="again">Ещё раз</button><div><button type="button" class="mgp-btn" id="mgpAimOver" data-paid="💎 +30 сек и ×2 очки — 50 ₽" data-free="👑 +30 сек и ×2 очки (0 ₽)">💎 +30 сек и ×2 очки — 50 ₽</button></div></div>
+<div class="overlay hidden" id="pause"><h1>Пауза</h1><button class="btn" id="resume">Продолжить</button><div><button type="button" class="mgp-btn" id="mgpAimPause" data-paid="💎 +30 сек и ×2 очки — 50 ₽" data-free="👑 +30 сек и ×2 очки (0 ₽)">💎 +30 сек и ×2 очки — 50 ₽</button></div></div></div>
 <script src="../common.js"></script>
+<script src="../js/markgame-account.js"></script>
+<script src="../js/markgame-pay.js"></script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=1100,H=700;
+let x2=false,pendingBoost=false;
 let state='menu',targets,parts,pops,score,combo,maxCombo,hits,shots,time,spawnT,elapsed,mouse={x:W/2,y:H/2},stars=[],shake=0;
 for(let i=0;i<120;i++)stars.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2,p:Math.random()*7});
 function setMouse(e){const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height}
 addEventListener('pointermove',setMouse);
 cv.addEventListener('pointerdown',e=>{setMouse(e);SFX.unlock();if(state==='play')shoot()});
 addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape')togglePause();if(e.code==='KeyM')SFX.toggle()});
-function start(){targets=[];parts=[];pops=[];score=0;combo=0;maxCombo=0;hits=0;shots=0;time=60;spawnT=0;elapsed=0;state='play';
+function start(){x2=false;targets=[];parts=[];pops=[];score=0;combo=0;maxCombo=0;hits=0;shots=0;time=60;spawnT=0;elapsed=0;state='play';
  document.getElementById('menu').classList.add('hidden');document.getElementById('over').classList.add('hidden')}
 function level(){return 1+Math.floor(elapsed/10)}
 function spawn(){const lv=level();const r=Math.max(16,44-lv*4-Math.random()*8);const roll=Math.random();
@@ -31,7 +34,7 @@ function shoot(){shots++;let hit=null;for(let i=targets.length-1;i>=0;i--){const
  if(hit.type==='bomb'){combo=0;time=Math.max(0,time-5);shake=.4;burst(hit.x,hit.y,'#f33',30);pop('-5 сек',hit.x,hit.y,'#f44');SFX.tone(150,.3,'sawtooth',.1,-100);return}
  hits++;combo++;maxCombo=Math.max(maxCombo,combo);const mult=1+Math.floor(combo/5);
  const d=Math.hypot(hit.x-mouse.x,hit.y-mouse.y)/hit.r,bull=d<.3;
- let pts=(hit.type==='gold'?300:100)+(bull?50:0)+Math.round((1-hit.age/hit.life)*50);pts*=mult;score+=pts;
+ let pts=(hit.type==='gold'?300:100)+(bull?50:0)+Math.round((1-hit.age/hit.life)*50);pts*=mult;if(x2)pts*=2;score+=pts;
  if(hit.type==='gold'){time+=3;pop('+'+pts+' ⭐ +3с',hit.x,hit.y,'#ff0')}else pop((bull?'В ЯБЛОЧКО! ':'')+'+'+pts,hit.x,hit.y,bull?'#0f8':'#0ff');
  burst(hit.x,hit.y,hit.type==='gold'?'#ff0':'#0ff',22);SFX.tone(600+Math.min(combo,20)*40,.08,'square',.06);}
 function togglePause(){if(state==='play'){state='pause';document.getElementById('pause').classList.remove('hidden')}else if(state==='pause'){state='play';document.getElementById('pause').classList.add('hidden');last=performance.now()}}
@@ -60,8 +63,20 @@ function draw(now){ctx.save();if(shake)ctx.translate((Math.random()-.5)*20*shake
  ctx.restore();
  if(state!=='menu'){ctx.fillStyle='rgba(5,5,20,.8)';ctx.fillRect(0,0,W,52);ctx.font='bold 26px sans-serif';ctx.textAlign='left';ctx.fillStyle='#0ff';ctx.fillText('Очки: '+score,20,36);
   ctx.textAlign='center';ctx.fillStyle=time<10?'#f44':'#fff';ctx.fillText('⏱ '+time.toFixed(1),W/2,36);
-  ctx.textAlign='right';ctx.fillStyle='#f0f';ctx.fillText('Комбо x'+combo+'  (множитель ×'+(1+Math.floor(combo/5))+')',W-20,36);
+  ctx.textAlign='right';ctx.fillStyle=x2?'#ffd24a':'#f0f';ctx.fillText('Комбо x'+combo+'  (множитель ×'+(1+Math.floor(combo/5))*(x2?' · 💎 ×2':'')+')',W-20,36);
   ctx.font='13px sans-serif';ctx.fillStyle='#9ab';ctx.textAlign='left';ctx.fillText('Уровень '+level()+' · Точность '+(shots?Math.round(hits/shots*100):100)+'% · Рекорд '+bestScore('aim'),20,70)}
  ctx.strokeStyle='#0f8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mouse.x,mouse.y,14,0,7);ctx.moveTo(mouse.x-22,mouse.y);ctx.lineTo(mouse.x-6,mouse.y);ctx.moveTo(mouse.x+6,mouse.y);ctx.lineTo(mouse.x+22,mouse.y);ctx.moveTo(mouse.x,mouse.y-22);ctx.lineTo(mouse.x,mouse.y-6);ctx.moveTo(mouse.x,mouse.y+6);ctx.lineTo(mouse.x,mouse.y+22);ctx.stroke();ctx.fillStyle='#f0f';ctx.fillRect(mouse.x-1.5,mouse.y-1.5,3,3)}
 let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state==='play')update(dt);draw(now);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+
+// ---- платный набор «+30 сек и ×2 очки — 50 ₽» (общий модуль MarkGamePay, для создателя — 0 ₽) ----
+function aimApplyBoost(){x2=true;
+ if(state==='menu'){pendingBoost=true;start();x2=true;time=90}
+ else if(state==='over'){state='play';document.getElementById('over').classList.add('hidden');time=30;last=performance.now()}
+ else{time+=30;if(state==='pause'){state='play';document.getElementById('pause').classList.add('hidden');last=performance.now()}}
+ pop('💎 +30 сек · очки ×2!',W/2,H/2,'#ffd24a');SFX.tone(880,.1,'triangle',.07);setTimeout(()=>SFX.tone(1320,.14,'triangle',.07),110)}
+const _aimStart=start;start=function(){const pb=pendingBoost;pendingBoost=false;_aimStart();if(pb){x2=true;time=90}};
+document.getElementById('start').onclick=start;document.getElementById('again').onclick=start;
+function aimBuy(){SFX.unlock();window.MarkGamePay.open({title:'+30 сек и ×2 очки — 50 ₽',description:'<b>+30 секунд</b> к таймеру и <b>двойные очки (×2)</b> до конца забега. Если время уже вышло — забег продолжится с того же счёта и +30 секунд.',price:50,onGrant:aimApplyBoost})}
+['mgpAimMenu','mgpAimOver','mgpAimPause'].forEach(id=>{const b=document.getElementById(id);b.addEventListener('click',e=>{e.stopPropagation();aimBuy()})});
+window.__AIM_PAY__={get:()=>({state,time,score,x2}),end:()=>{if(state==='play'){time=0;end()}}};
 </script></body></html>
