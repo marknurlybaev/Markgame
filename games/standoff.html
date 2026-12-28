@@ -550,14 +550,17 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
 </script>
 <script>
 // Облачные сохранения аккаунта MarkGame: после загрузки прогресса из облака перечитываем сохранение
-window.onMarkGameCloudSync = function () {
+window.onMarkGameCloudSync = function (reason) {
   try {
     var lobby = document.getElementById('lobbyShell');
     if (lobby && lobby.classList.contains('hidden')) return; // идёт матч — не прерываем
-    var h = location.hash;
-    location.replace(location.pathname + location.search + h);
+    var key = 'ms_cloud_sync_last_reload';
+    var now = Date.now();
+    var last = Number(sessionStorage.getItem(key) || '0');
+    if (last && (now - last) < 30000) return; // защита от бесконечной перезагрузки
+    sessionStorage.setItem(key, String(now));
     location.reload();
-  } catch (e) { location.reload(); }
+  } catch (e) {}
 };
 </script>
 </body>
