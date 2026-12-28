@@ -696,6 +696,176 @@ window.MS3D = (function () {
     return { map, bump };
   }
 
+  /* ================= CS2-STYLE GLOVE LOOKS ================= */
+  let gloveLook = { cat: 'default', cols: ['#1a1c20', '#242b36', '#8d7b62'], pat: 'tactical', name: '', id: null };
+  let gloveKey = 'default';
+  const gloveTexTrash = [];
+
+  function hexToInt(h) {
+    const s = String(h || '#888888').replace('#', '');
+    const f = s.length === 3 ? s.split('').map(c => c + c).join('') : s.padEnd(6, '8');
+    return parseInt(f.slice(0, 6), 16) || 0x888888;
+  }
+  function shadeHex(hex, amt) {
+    const n = hexToInt(hex);
+    let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+    r = Math.round(r + (t - r) * p); g = Math.round(g + (t - g) * p); b = Math.round(b + (t - b) * p);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function disposeMatMaps(mat) {
+    if (!mat) return;
+    if (mat.map) { mat.map.dispose(); mat.map = null; }
+    if (mat.bumpMap) { mat.bumpMap.dispose(); mat.bumpMap = null; }
+  }
+  function paintNoise(g, S, n, a) {
+    for (let i = 0; i < n; i++) {
+      const v = 40 + Math.random() * 80;
+      g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')';
+      g.fillRect(Math.random() * S, Math.random() * S, 1.4, 1.4);
+    }
+  }
+  function makeGloveSkinTextures(look) {
+    const S = 512;
+    const c = makeCanvas(S, S), g = c.getContext('2d');
+    const b = makeCanvas(S, S), bg = b.getContext('2d');
+    const cols = look.cols || ['#1a1c20', '#242b36', '#8d7b62'];
+    const cat = look.cat || 'default';
+    const pat = look.pat || 'tactical';
+    g.fillStyle = cols[0]; g.fillRect(0, 0, S, S);
+    bg.fillStyle = '#808080'; bg.fillRect(0, 0, S, S);
+
+    if (cat === 'sport' || pat === 'mesh') {
+      const grd = g.createLinearGradient(0, 0, S, S);
+      grd.addColorStop(0, cols[0]); grd.addColorStop(0.55, cols[1]); grd.addColorStop(1, shadeHex(cols[0], -0.25));
+      g.fillStyle = grd; g.fillRect(0, 0, S, S);
+      for (let y = 6; y < S; y += 9) {
+        for (let x = 6; x < S; x += 9) {
+          g.fillStyle = 'rgba(0,0,0,0.28)';
+          g.beginPath(); g.arc(x + ((y / 9) % 2) * 4, y, 2.1, 0, Math.PI * 2); g.fill();
+          bg.fillStyle = '#4a4a4a';
+          bg.beginPath(); bg.arc(x + ((y / 9) % 2) * 4, y, 2.1, 0, Math.PI * 2); bg.fill();
+        }
+      }
+      g.fillStyle = cols[2]; g.globalAlpha = 0.18; g.fillRect(0, 0, S, 48); g.globalAlpha = 1;
+    } else if (cat === 'driver') {
+      g.fillStyle = cols[0]; g.fillRect(0, 0, S, S);
+      for (let i = 0; i < 2400; i++) {
+        g.fillStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)';
+        g.beginPath(); g.ellipse(Math.random() * S, Math.random() * S, 3 + Math.random() * 7, 1.4 + Math.random() * 3, Math.random() * 3, 0, Math.PI * 2); g.fill();
+      }
+      if (pat === 'snake') {
+        g.strokeStyle = cols[1]; g.lineWidth = 7;
+        for (let k = 0; k < 9; k++) {
+          g.beginPath();
+          for (let x = 0; x <= S; x += 6) {
+            const y = 28 + k * 54 + Math.sin(x * 0.045 + k) * 16;
+            x ? g.lineTo(x, y) : g.moveTo(x, y);
+          }
+          g.stroke();
+        }
+        g.fillStyle = cols[2];
+        for (let i = 0; i < 70; i++) { g.beginPath(); g.ellipse((i * 73) % S, (i * 41) % S, 9, 4.5, i, 0, Math.PI * 2); g.fill(); }
+      } else if (pat === 'plaid') {
+        g.globalAlpha = 0.55;
+        g.fillStyle = cols[1]; for (let x = 0; x < S; x += 28) g.fillRect(x, 0, 8, S);
+        g.fillStyle = cols[2]; for (let y = 0; y < S; y += 28) g.fillRect(0, y, S, 8);
+        g.globalAlpha = 0.28; g.fillStyle = shadeHex(cols[0], 0.4);
+        for (let x = 12; x < S; x += 28) g.fillRect(x, 0, 3, S);
+        g.globalAlpha = 1;
+      } else if (pat === 'leopard') {
+        for (let i = 0; i < 90; i++) {
+          const x = (i * 67) % S, y = (i * 97) % S;
+          g.strokeStyle = cols[1]; g.lineWidth = 3;
+          g.beginPath(); g.ellipse(x, y, 14, 9, i, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = cols[2]; g.beginPath(); g.ellipse(x, y, 6, 3.5, i, 0, Math.PI * 2); g.fill();
+        }
+      } else {
+        g.strokeStyle = cols[1]; g.lineWidth = 2; g.globalAlpha = 0.45;
+        for (let i = -S; i < S; i += 10) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S, S); g.stroke(); }
+        g.strokeStyle = cols[2];
+        for (let i = -S; i < S; i += 10) { g.beginPath(); g.moveTo(i, S); g.lineTo(i + S, 0); g.stroke(); }
+        g.globalAlpha = 1;
+      }
+    } else if (cat === 'hydra' || pat === 'tactical') {
+      g.fillStyle = cols[0]; g.fillRect(0, 0, S, S);
+      g.strokeStyle = shadeHex(cols[1], 0.1); g.lineWidth = 1.4;
+      for (let i = 0; i <= S; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(S, i); g.stroke(); }
+      g.fillStyle = cols[1]; g.globalAlpha = 0.22;
+      for (let i = 0; i < 18; i++) { g.beginPath(); g.ellipse((i * 83) % S, (i * 47) % S, 40, 22, i, 0, Math.PI * 2); g.fill(); }
+      g.globalAlpha = 1;
+    } else if (cat === 'moto' || pat === 'carbon') {
+      const cell = 12;
+      for (let y = 0; y < S; y += cell) for (let x = 0; x < S; x += cell) {
+        const odd = ((x / cell) + (y / cell)) % 2 === 0;
+        g.fillStyle = odd ? cols[0] : shadeHex(cols[0], -0.25);
+        g.fillRect(x, y, cell, cell);
+        g.fillStyle = odd ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.18)';
+        g.fillRect(x + 1, y + 1, cell - 2, 3);
+      }
+      g.fillStyle = cols[1]; g.globalAlpha = 0.35; g.fillRect(0, 210, S, 36); g.globalAlpha = 1;
+      g.fillStyle = cols[2]; g.fillRect(0, 248, S, 10);
+    } else {
+      const base = makeGloveTextures();
+      return base;
+    }
+    paintNoise(g, S, 2800, 0.10);
+    paintNoise(bg, S, 2600, 0.28);
+    const map = canvasTex(c, true); map.repeat.set(2.1, 2.1);
+    const bump = canvasTex(b, false); bump.repeat.set(2.1, 2.1);
+    gloveTexTrash.push(map, bump);
+    return { map, bump };
+  }
+
+  function applyGloveLook(look) {
+    if (!sharedMats) return;
+    const next = look && look.cat ? look : { cat: 'default', cols: ['#1a1c20', '#242b36', '#8d7b62'], pat: 'tactical', name: '', id: null };
+    gloveLook = next;
+    const cols = next.cols || ['#1a1c20', '#242b36', '#8d7b62'];
+    const cat = next.cat || 'default';
+    disposeMatMaps(sharedMats.glove);
+    disposeMatMaps(sharedMats.glovePad);
+    const tex = cat === 'default' ? makeGloveTextures() : makeGloveSkinTextures(next);
+    const leather = cat === 'driver';
+    const mesh = cat === 'sport';
+    sharedMats.glove = new T.MeshStandardMaterial({
+      map: tex.map, bumpMap: tex.bump, bumpScale: leather ? 0.008 : mesh ? 0.005 : 0.006,
+      color: 0xffffff, metalness: cat === 'moto' ? 0.22 : leather ? 0.12 : 0.08,
+      roughness: leather ? 0.48 : mesh ? 0.72 : cat === 'moto' ? 0.42 : 0.62,
+      envMapIntensity: leather ? 0.55 : 0.42
+    });
+    sharedMats.glovePad = new T.MeshStandardMaterial({
+      map: cat === 'moto' ? tex.map : makeCarbonTexture(), bumpMap: tex.bump, bumpScale: 0.004,
+      color: cat === 'sport' ? hexToInt(cols[1]) : cat === 'moto' ? hexToInt(cols[2]) : 0xffffff,
+      metalness: cat === 'moto' ? 0.72 : 0.42, roughness: cat === 'moto' ? 0.22 : 0.32, envMapIntensity: 0.75
+    });
+    sharedMats.gloveInsert = new T.MeshStandardMaterial({
+      color: hexToInt(cat === 'sport' ? cols[2] : cat === 'driver' ? cols[1] : '#8d7b62'),
+      metalness: 0.04, roughness: 0.78, bumpMap: tex.bump, bumpScale: 0.004, envMapIntensity: 0.25
+    });
+    sharedMats.gloveAccent = new T.MeshStandardMaterial({
+      map: tex.map, color: hexToInt(cols[1]), metalness: mesh ? 0.06 : 0.18, roughness: mesh ? 0.68 : 0.5, envMapIntensity: 0.4
+    });
+    sharedMats.gloveShell = new T.MeshStandardMaterial({
+      color: hexToInt(cols[2] || cols[1]), metalness: 0.78, roughness: 0.2, envMapIntensity: 0.85
+    });
+    sharedMats.gloveMetal = new T.MeshStandardMaterial({
+      color: cat === 'hydra' ? 0xd4af55 : 0xc5ced8, metalness: 0.92, roughness: 0.22, envMapIntensity: 0.9
+    });
+    sharedMats.skinHand = new T.MeshStandardMaterial({ color: 0xd9ad8b, metalness: 0.02, roughness: 0.68 });
+    if (sharedMats.cuff) {
+      sharedMats.cuff.color.setHex(cat === 'sport' ? hexToInt(cols[1]) : cat === 'moto' ? hexToInt(cols[0]) : cat === 'driver' ? hexToInt(cols[0]) : 0xc8c4b4);
+    }
+  }
+
+  function setGlove(def) {
+    const key = def && def.cat ? (String(def.id) + '|' + def.cat + '|' + (def.s || def.name || '') + '|' + (def.pat || '')) : 'default';
+    if (key === gloveKey) return;
+    gloveKey = key;
+    applyGloveLook(def && def.cat ? { cat: def.cat, cols: def.cols || def.col, pat: def.pat, name: def.name || def.s, id: def.id } : null);
+    vmCurrentKey = '';
+  }
+
   function makeCarbonTexture() {
     const S = 256;
     const c = document.createElement('canvas');
@@ -765,18 +935,8 @@ window.MS3D = (function () {
       color: 0xc8c4b4, metalness: 0.04, roughness: 0.78, envMapIntensity: 0.25
     });
     sharedMats.velcro = new T.MeshStandardMaterial({ color: 0x1a1d18, metalness: 0.05, roughness: 0.92 });
-    sharedMats.glove = new T.MeshStandardMaterial({
-      map: gl.map, bumpMap: gl.bump, bumpScale: 0.006,
-      color: 0xffffff, metalness: 0.08, roughness: 0.62, envMapIntensity: 0.42
-    });
-    sharedMats.glovePad = new T.MeshStandardMaterial({
-      map: makeCarbonTexture(), bumpMap: gl.bump, bumpScale: 0.004,
-      color: 0xffffff, metalness: 0.42, roughness: 0.32, envMapIntensity: 0.7
-    });
-    sharedMats.gloveInsert = new T.MeshStandardMaterial({
-      color: 0x8d7b62, metalness: 0.04, roughness: 0.78, bumpMap: gl.bump, bumpScale: 0.004, envMapIntensity: 0.25
-    });
     sharedMats.stitch = new T.MeshStandardMaterial({ color: 0x6e6758, metalness: 0.02, roughness: 0.7 });
+    applyGloveLook(null);
     sharedMats.watchStrap = new T.MeshStandardMaterial({ color: 0x0c0d10, metalness: 0.08, roughness: 0.7, bumpMap: gl.bump, bumpScale: 0.003 });
     sharedMats.watchBezel = new T.MeshStandardMaterial({ color: 0xb7bec6, metalness: 0.92, roughness: 0.22 });
     sharedMats.watchDial = new T.MeshStandardMaterial({
@@ -856,23 +1016,48 @@ window.MS3D = (function () {
     wristCuff.scale.set(1.06, 1.0, 0.92);
     wristCuff.position.set(0, 0, -0.002);
     arm.add(wristCuff);
-    // Thickened velcro tactical cuff
-    const cuff = new T.Mesh(new T.CylinderGeometry(0.035, 0.038, 0.056, 22), sharedMats.cuff);
-    cuff.rotation.x = Math.PI / 2;
-    cuff.scale.set(1.06, 1.0, 0.94);
-    cuff.position.set(0, 0, 0.036);
-    arm.add(cuff);
-    const cuffEdge = new T.Mesh(new T.TorusGeometry(0.0358, 0.0026, 6, 22), sharedMats.velcro);
-    cuffEdge.scale.set(1.06, 0.94, 1.0);
-    cuffEdge.position.set(0, 0, 0.010);
-    arm.add(cuffEdge);
-    const strap = new T.Mesh(new T.BoxGeometry(0.020, 0.009, 0.044), sharedMats.velcro);
-    strap.position.set(0.032 * HS, 0.012, 0.036);
-    strap.rotation.z = 0.35 * HS;
-    arm.add(strap);
-    const buckle = new T.Mesh(new T.BoxGeometry(0.010, 0.007, 0.018), sharedMats.watchBezel);
-    buckle.position.set(0.038 * HS, 0.017, 0.036);
-    arm.add(buckle);
+    const cat = gloveLook.cat;
+    if (cat === 'sport') {
+      const band = new T.Mesh(new T.CylinderGeometry(0.034, 0.036, 0.048, 22), sharedMats.gloveAccent);
+      band.rotation.x = Math.PI / 2; band.scale.set(1.06, 1.0, 0.94); band.position.set(0, 0, 0.032); arm.add(band);
+      const trim = new T.Mesh(new T.TorusGeometry(0.0354, 0.0032, 8, 22), sharedMats.gloveInsert);
+      trim.scale.set(1.06, 0.94, 1.0); trim.position.set(0, 0, 0.010); arm.add(trim);
+    } else if (cat === 'driver') {
+      const cuff = new T.Mesh(new T.CylinderGeometry(0.033, 0.035, 0.042, 22), sharedMats.glove);
+      cuff.rotation.x = Math.PI / 2; cuff.scale.set(1.06, 1.0, 0.94); cuff.position.set(0, 0, 0.030); arm.add(cuff);
+      const strap = new T.Mesh(new T.BoxGeometry(0.046, 0.008, 0.018), sharedMats.gloveAccent);
+      strap.position.set(0, 0.030, 0.030); arm.add(strap);
+      const buckle = new T.Mesh(new T.BoxGeometry(0.010, 0.007, 0.014), sharedMats.gloveMetal);
+      buckle.position.set(0.022 * HS, 0.033, 0.030); arm.add(buckle);
+    } else if (cat === 'moto') {
+      const cuff = new T.Mesh(new T.CylinderGeometry(0.038, 0.042, 0.070, 22), sharedMats.glovePad);
+      cuff.rotation.x = Math.PI / 2; cuff.scale.set(1.08, 1.0, 0.96); cuff.position.set(0, 0, 0.040); arm.add(cuff);
+      const plate = new T.Mesh(new T.BoxGeometry(0.028, 0.012, 0.050), sharedMats.gloveShell);
+      plate.position.set(0, 0.036, 0.040); arm.add(plate);
+    } else if (cat === 'hydra') {
+      const cuff = new T.Mesh(new T.CylinderGeometry(0.033, 0.036, 0.036, 22), sharedMats.glove);
+      cuff.rotation.x = Math.PI / 2; cuff.scale.set(1.06, 1.0, 0.94); cuff.position.set(0, 0, 0.028); arm.add(cuff);
+      const stud = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.008, 10), sharedMats.gloveMetal);
+      stud.rotation.x = Math.PI / 2; stud.position.set(0.028 * HS, 0.012, 0.028); arm.add(stud);
+    } else {
+      // Thickened velcro tactical cuff
+      const cuff = new T.Mesh(new T.CylinderGeometry(0.035, 0.038, 0.056, 22), sharedMats.cuff);
+      cuff.rotation.x = Math.PI / 2;
+      cuff.scale.set(1.06, 1.0, 0.94);
+      cuff.position.set(0, 0, 0.036);
+      arm.add(cuff);
+      const cuffEdge = new T.Mesh(new T.TorusGeometry(0.0358, 0.0026, 6, 22), sharedMats.velcro);
+      cuffEdge.scale.set(1.06, 0.94, 1.0);
+      cuffEdge.position.set(0, 0, 0.010);
+      arm.add(cuffEdge);
+      const strap = new T.Mesh(new T.BoxGeometry(0.020, 0.009, 0.044), sharedMats.velcro);
+      strap.position.set(0.032 * HS, 0.012, 0.036);
+      strap.rotation.z = 0.35 * HS;
+      arm.add(strap);
+      const buckle = new T.Mesh(new T.BoxGeometry(0.010, 0.007, 0.018), sharedMats.watchBezel);
+      buckle.position.set(0.038 * HS, 0.017, 0.036);
+      arm.add(buckle);
+    }
     // Full-length anatomical tapered ripstop sleeve: wrist (0.0355) -> muscular forearm/elbow (0.054), length 0.72m
     // Always extends cleanly past bottom/side edges on 16:9 desktop and portrait mobile screens
     const sleeve = new T.Mesh(new T.CylinderGeometry(0.0355, 0.054, 0.72, 24), sharedMats.sleeve);
@@ -888,27 +1073,51 @@ window.MS3D = (function () {
       fold.rotation.y = (i % 2 ? 0.08 : -0.08);
       arm.add(fold);
     }
-    if (watch) addWatch(arm);
+    if (watch && gloveLook.cat === 'default') addWatch(arm);
     g.add(arm);
     return arm;
   }
 
   // One finger: joints along a polyline, capsules between joints, joint bulges, knuckle guard, back pad.
   function addFingerChain(g, pts, radii, knuckle) {
-    for (let i = 0; i < pts.length - 1; i++) {
+    const cat = gloveLook.cat;
+    const last = pts.length - 1;
+    for (let i = 0; i < last; i++) {
       const a = pts[i], b = pts[i + 1];
-      addCapsuleBetween(g, a[0], a[1], a[2], b[0], b[1], b[2], (radii[i] + radii[i + 1]) * 0.5, sharedMats.glove);
+      const mat = (cat === 'hydra' && i === last - 1) ? sharedMats.skinHand
+        : (cat === 'sport' && i >= 1) ? sharedMats.gloveAccent
+        : sharedMats.glove;
+      addCapsuleBetween(g, a[0], a[1], a[2], b[0], b[1], b[2], (radii[i] + radii[i + 1]) * 0.5, mat);
     }
-    for (let i = 1; i < pts.length - 1; i++) {
-      hSphere(g, sharedMats.glove, pts[i][0], pts[i][1], pts[i][2], radii[i] * 1.06, radii[i] * 1.06, radii[i] * 1.06, 10);
+    for (let i = 1; i < last; i++) {
+      const mat = (cat === 'hydra' && i === last - 1) ? sharedMats.skinHand : sharedMats.glove;
+      hSphere(g, mat, pts[i][0], pts[i][1], pts[i][2], radii[i] * 1.06, radii[i] * 1.06, radii[i] * 1.06, 10);
     }
-    const tip = pts[pts.length - 1];
-    hSphere(g, sharedMats.glove, tip[0], tip[1], tip[2], radii[radii.length - 1] * 0.95, radii[radii.length - 1] * 0.95, radii[radii.length - 1] * 0.95, 10);
+    const tip = pts[last];
+    const tipMat = cat === 'hydra' ? sharedMats.skinHand : (cat === 'sport' ? sharedMats.gloveAccent : sharedMats.glove);
+    hSphere(g, tipMat, tip[0], tip[1], tip[2], radii[last] * 0.95, radii[last] * 0.95, radii[last] * 0.95, 10);
     if (knuckle) {
       const k = pts[0];
       const kl = Math.hypot(k[0], k[1]) || 1;
-      const pad = hSphere(g, sharedMats.glovePad, k[0] + k[0] / kl * radii[0] * 0.62, k[1] + k[1] / kl * radii[0] * 0.62, k[2], radii[0] * 1.25, radii[0] * 0.62, radii[0] * 1.2, 12);
-      pad.lookAt(k[0] * 2, k[1] * 2, k[2]);
+      if (cat === 'driver') {
+        hSphere(g, sharedMats.skinHand, k[0] + k[0] / kl * radii[0] * 0.35, k[1] + k[1] / kl * radii[0] * 0.35, k[2], radii[0] * 0.72, radii[0] * 0.42, radii[0] * 0.72, 10);
+        const ring = hSphere(g, sharedMats.glove, k[0] + k[0] / kl * radii[0] * 0.55, k[1] + k[1] / kl * radii[0] * 0.55, k[2], radii[0] * 1.18, radii[0] * 0.38, radii[0] * 1.12, 12);
+        ring.lookAt(k[0] * 2, k[1] * 2, k[2]);
+      } else if (cat === 'hydra') {
+        const stud = hSphere(g, sharedMats.gloveMetal, k[0] + k[0] / kl * radii[0] * 0.78, k[1] + k[1] / kl * radii[0] * 0.78, k[2], radii[0] * 0.55, radii[0] * 0.38, radii[0] * 0.55, 10);
+        stud.lookAt(k[0] * 2, k[1] * 2, k[2]);
+      } else if (cat === 'moto') {
+        const pad = hSphere(g, sharedMats.gloveShell, k[0] + k[0] / kl * radii[0] * 0.78, k[1] + k[1] / kl * radii[0] * 0.78, k[2], radii[0] * 1.55, radii[0] * 0.82, radii[0] * 1.45, 12);
+        pad.lookAt(k[0] * 2, k[1] * 2, k[2]);
+        const mid = pts[1];
+        hSphere(g, sharedMats.glovePad, mid[0], mid[1], mid[2] + radii[1] * 0.35, radii[1] * 1.18, radii[1] * 0.55, radii[1] * 1.12, 10);
+      } else if (cat === 'sport') {
+        const pad = hSphere(g, sharedMats.gloveAccent, k[0] + k[0] / kl * radii[0] * 0.5, k[1] + k[1] / kl * radii[0] * 0.5, k[2], radii[0] * 1.12, radii[0] * 0.5, radii[0] * 1.08, 12);
+        pad.lookAt(k[0] * 2, k[1] * 2, k[2]);
+      } else {
+        const pad = hSphere(g, sharedMats.glovePad, k[0] + k[0] / kl * radii[0] * 0.62, k[1] + k[1] / kl * radii[0] * 0.62, k[2], radii[0] * 1.25, radii[0] * 0.62, radii[0] * 1.2, 12);
+        pad.lookAt(k[0] * 2, k[1] * 2, k[2]);
+      }
     }
     const a = pts[0], b = pts[1];
     const seam = addCapsuleBetween(g, a[0] + a[0] / (Math.hypot(a[0], a[1]) || 1) * radii[0] * 0.92, a[1] + a[1] / (Math.hypot(a[0], a[1]) || 1) * radii[0] * 0.92, a[2] + radii[0] * 0.55,
@@ -973,10 +1182,28 @@ window.MS3D = (function () {
     const back = hSphere(g, sharedMats.glove, bx, by, P.palmZ - 0.004, 0.008, 0.032, 0.036, 14);
     back.rotation.z = P.palmA;
     const kx = Math.cos(P.palmA) * (P.palmD + 0.019), ky = Math.sin(P.palmA) * (P.palmD + 0.019);
-    const plate = hSphere(g, sharedMats.glovePad, kx, ky, P.palmZ - 0.022, 0.0055, 0.030, 0.016, 14);
-    plate.rotation.z = P.palmA;
+    const cat = gloveLook.cat;
+    if (cat === 'moto') {
+      const plate = hSphere(g, sharedMats.gloveShell, kx, ky, P.palmZ - 0.024, 0.0085, 0.034, 0.020, 14);
+      plate.rotation.z = P.palmA;
+      const ridge = hSphere(g, sharedMats.glovePad, kx, ky, P.palmZ - 0.030, 0.004, 0.026, 0.010, 12);
+      ridge.rotation.z = P.palmA;
+    } else if (cat === 'hydra') {
+      const med = hSphere(g, sharedMats.gloveMetal, bx, by, P.palmZ - 0.012, 0.0048, 0.013, 0.013, 16);
+      med.rotation.z = P.palmA;
+      hSphere(g, sharedMats.gloveMetal, kx, ky, P.palmZ - 0.020, 0.0036, 0.018, 0.008, 10);
+    } else if (cat === 'sport') {
+      const plate = hSphere(g, sharedMats.gloveAccent, kx, ky, P.palmZ - 0.020, 0.0048, 0.028, 0.014, 14);
+      plate.rotation.z = P.palmA;
+    } else if (cat === 'driver') {
+      const stitch = hSphere(g, sharedMats.stitch, kx, ky, P.palmZ - 0.016, 0.0022, 0.026, 0.008, 10);
+      stitch.rotation.z = P.palmA;
+    } else {
+      const plate = hSphere(g, sharedMats.glovePad, kx, ky, P.palmZ - 0.022, 0.0055, 0.030, 0.016, 14);
+      plate.rotation.z = P.palmA;
+    }
     const ix = Math.cos(P.palmA) * (P.palmD - 0.017), iy = Math.sin(P.palmA) * (P.palmD - 0.017);
-    const ins = hSphere(g, sharedMats.gloveInsert, ix, iy, P.palmZ + 0.002, 0.003, 0.020, 0.022, 12);
+    const ins = hSphere(g, cat === 'hydra' ? sharedMats.skinHand : sharedMats.gloveInsert, ix, iy, P.palmZ + 0.002, 0.003, 0.020, 0.022, 12);
     ins.rotation.z = P.palmA;
     hSphere(g, sharedMats.glove, P.wrist[0] * 0.82, P.wrist[1] * 0.82, P.wrist[2] * 0.74, 0.024, 0.022, 0.024, 14);
 
@@ -1001,11 +1228,12 @@ window.MS3D = (function () {
 
     // Thumb (two phalanges)
     const th = P.thumb;
+    const thumbTipMat = gloveLook.cat === 'hydra' ? sharedMats.skinHand : (gloveLook.cat === 'sport' ? sharedMats.gloveAccent : sharedMats.glove);
     addCapsuleBetween(g, th[0][0], th[0][1], th[0][2], th[1][0], th[1][1], th[1][2], 0.0092, sharedMats.glove);
-    addCapsuleBetween(g, th[1][0], th[1][1], th[1][2], th[2][0], th[2][1], th[2][2], 0.0080, sharedMats.glove);
+    addCapsuleBetween(g, th[1][0], th[1][1], th[1][2], th[2][0], th[2][1], th[2][2], 0.0080, thumbTipMat);
     hSphere(g, sharedMats.glove, th[1][0], th[1][1], th[1][2], 0.0090, 0.0090, 0.0090, 10);
-    hSphere(g, sharedMats.glove, th[2][0], th[2][1], th[2][2], 0.0078, 0.0078, 0.0078, 10);
-    hSphere(g, sharedMats.glovePad, th[0][0] * 1.08, th[0][1] * 1.08, th[0][2], 0.0075, 0.0075, 0.009, 10);
+    hSphere(g, thumbTipMat, th[2][0], th[2][1], th[2][2], 0.0078, 0.0078, 0.0078, 10);
+    hSphere(g, gloveLook.cat === 'moto' ? sharedMats.gloveShell : sharedMats.glovePad, th[0][0] * 1.08, th[0][1] * 1.08, th[0][2], 0.0075, 0.0075, 0.009, 10);
 
     const armObj = addForearm(g, side, watch, P.armRot, P.wrist);
     const dirVec = (armOpts && armOpts.dir) || null;
@@ -1550,7 +1778,7 @@ window.MS3D = (function () {
   }
 
   function ensureViewmodel(wpId, sk, heldNade) {
-    const key = (heldNade ? 'nade:' + heldNade : wpId) + '|' + (sk ? (sk.c1 + sk.c2 + sk.pat) : 'def');
+    const key = (heldNade ? 'nade:' + heldNade : wpId) + '|' + (sk ? (sk.c1 + sk.c2 + sk.pat) : 'def') + '|g:' + gloveKey;
     if (key === vmCurrentKey && vmWeaponGroup) return;
     vmCurrentKey = key;
     if (vmWeaponGroup) vmRoot.remove(vmWeaponGroup);
@@ -1639,9 +1867,10 @@ window.MS3D = (function () {
   function renderFrame(state) {
     if (!renderer || !worldScene || !worldCam) return;
     const {
-      ME, WP, sk, heldNade, VM, now,
+      ME, WP, sk, glove, heldNade, VM, now,
       remotePlayers, localBots, tracers, sparks, impactDecals, nadeProj, nadeFx
     } = state;
+    setGlove(glove || null);
 
     const eyeY = ME.y + 1.58 - 0.45 * (ME.eyeK || 0) + Math.sin(ME.bob) * 0.026 * (1 - 0.5 * (ME.eyeK || 0));
     const wp = WP[ME.wp] || WP.ak47;
@@ -1812,5 +2041,5 @@ window.MS3D = (function () {
     };
   }
 
-  return { init, resize, loadMap, renderFrame, project };
+  return { init, resize, loadMap, renderFrame, project, setGlove };
 })();

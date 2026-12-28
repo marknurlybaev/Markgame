@@ -22,8 +22,10 @@ window.MS_CASES = (function(){
     mp9:'MP9', mac10:'MAC-10', ump45:'UMP-45', p90:'P90', nova:'Nova',
     ak47:'AK-47', m4a4:'M4A4', m4a1s:'M4A1-S', galil:'Galil AR', famas:'FAMAS',
     awp:'AWP', ssg08:'SSG 08',
-    karambit:'Керамбит', butterfly:'Нож-бабочка', m9:'Штык-нож M9', bowie:'Нож Боуи', daggers:'Тычковые ножи', navaja:'Наваха', skeleton:'Скелетный нож', fairbairn:'Фэрберна — Сайкса', kris:'Крис', kabar:'KA-BAR'
+    karambit:'Керамбит', butterfly:'Нож-бабочка', m9:'Штык-нож M9', bowie:'Нож Боуи', daggers:'Тычковые ножи', navaja:'Наваха', skeleton:'Скелетный нож', fairbairn:'Фэрберна — Сайкса', kris:'Крис', kabar:'KA-BAR',
+    sport:'Спортивные перчатки', hydra:'Перчатки «Гидра»', driver:'Водительские перчатки', moto:'Мотоциклетные перчатки'
   };
+  const GLOVE_TYPES = ['sport', 'hydra', 'driver', 'moto'];
 
   // Map every case model to an equippable Mark Strike weapon id
   const WEAPON_MAP = {
@@ -31,7 +33,8 @@ window.MS_CASES = (function(){
     mp9:'mp9', mac10:'mac10', ump45:'mp5', p90:'p90', nova:'nova',
     ak47:'ak47', m4a4:'m4a4', m4a1s:'m4a1s', galil:'ak47', famas:'famas',
     awp:'awp', ssg08:'ssg08',
-    karambit:'karambit', butterfly:'butterfly', m9:'bayonet', bowie:'bayonet', daggers:'pushdaggers', navaja:'navaja', skeleton:'skeleton', fairbairn:'fairbairn', kris:'kris', kabar:'kabar'
+    karambit:'karambit', butterfly:'butterfly', m9:'bayonet', bowie:'bayonet', daggers:'pushdaggers', navaja:'navaja', skeleton:'skeleton', fairbairn:'fairbairn', kris:'kris', kabar:'kabar',
+    sport:'gloves', hydra:'gloves', driver:'gloves', moto:'gloves'
   };
 
   const CASES = [
@@ -77,6 +80,13 @@ window.MS_CASES = (function(){
     }},
     { id:'blade', name:'Ножевой кейс «Клинок»', color:'#ffd24a', k:0.6, items:{
       gold:[['m9','Окалина','camo','#7c4a1d','#b45f2a','#3d2410',4500,18],['bowie','Хаки','camo','#556b2f','#8a9a5b','#2f3b1a',5500,16],['daggers','Северное сияние','grad','#0b1d3a','#38bdf8','#e0f2fe',7500,14],['karambit','Малахит','scales','#065f46','#34d399','#022c22',9500,12],['butterfly','Жар печи','flame','#ff3b00','#7a0000','#ffd24a',12000,10],['bowie','Золотой песок','stripes','#d4a017','#7a5a00','#fff1a8',16000,9],['karambit','Кибер','neon','#04101a','#00f0ff','#ff00e6',24000,8],['butterfly','Фиолетовый кварц','shards','#4c1d95','#a855f7','#f5d0fe',36000,7],['m9','Звёздная пыль','fade','#0b0b2e','#a35bff','#ffd24a',60000,6],['navaja','Градиент','fade','#ff4d6d','#ffb02e','#7a2cff',12000,8],['navaja','Кровавая паутина','hex','#3b0a0a','#c81e1e','#f3c1c1',14000,7],['navaja','Мраморный градиент','grad','#f8fafc','#94a3b8','#334155',16000,6],['navaja','Воронение','grad','#0b1220','#334155','#94a3b8',11000,8],['navaja','Дамасская сталь','waves','#1f2937','#e2e8f0','#64748b',18000,6],['skeleton','Воронение','grad','#111827','#374151','#9ca3af',13000,7],['skeleton','Кровавая паутина','hex','#3b0a0a','#dc2626','#fecaca',15000,6],['skeleton','Ночной камуфляж','camo','#1f2937','#4b5563','#111827',12000,7],['skeleton','Дамасская сталь','waves','#1e293b','#e5e7eb','#64748b',17000,6],['fairbairn','Полированная сталь','grad','#f8fafc','#cbd5e1','#64748b',14000,7],['fairbairn','Градиент','fade','#38bdf8','#7c3aed','#f472b6',16000,6],['fairbairn','Воронение','grad','#0f172a','#334155','#94a3b8',12500,7],['fairbairn','Мраморный градиент','grad','#f1f5f9','#94a3b8','#1e293b',15500,6],['kris','Пламя','flame','#ff3b00','#7a0000','#ffd24a',15000,6],['kris','Изумруд','scales','#064e3b','#34d399','#022c22',14500,6],['kris','Градиент','fade','#f59e0b','#ef4444','#7c3aed',16500,6],['kris','Дамасская сталь','waves','#1f2937','#e2e8f0','#64748b',18000,5],['kabar','Полевая кожа','camo','#5c4030','#8a6a45','#2f2418',12000,7],['kabar','Воронение','grad','#111827','#374151','#9ca3af',13500,7],['kabar','Кровавая паутина','hex','#3b0a0a','#b91c1c','#fecaca',15500,6],['kabar','Золотой песок','stripes','#d4a017','#7a5a00','#fff1a8',17500,5]]
+    }},
+    { id:'gloves', name:'Кейс Перчаток', color:'#f472b6', k:1.0, items:{
+      gray:[['sport','Omega','mesh','#1e3a8a','#93c5fd','#0f172a',3200,16],['moto','Polygon','carbon','#111827','#e5e7eb','#38bdf8',3400,15],['hydra','Mangrove','tactical','#14532d','#86efac','#052e16',3600,14],['driver','Crimson Weave','weave','#7f1d1d','#fecaca','#450a0a',3800,14]],
+      blue:[['sport','Hedge Maze','mesh','#14532d','#4ade80','#052e16',6200,12],['hydra','Rattler','tactical','#78350f','#fbbf24','#1c1917',6400,12],['driver','Snow Leopard','leopard','#e5e7eb','#111827','#9ca3af',6800,11],['moto','Spearmint','carbon','#064e3b','#6ee7b7','#ecfdf5',6600,11]],
+      purple:[['sport','Superconductor','mesh','#0f172a','#22d3ee','#a855f7',9800,9],['hydra','Case Hardened','tactical','#1d4ed8','#f59e0b','#7c3aed',10400,8],['driver','Imperial Plaid','plaid','#1e3a8a','#f8fafc','#b91c1c',10200,8],['moto','Boom!','carbon','#facc15','#111827','#ef4444',10800,8]],
+      pink:[['sport','Pandora\'s Box','mesh','#4c1d95','#f0abfc','#22d3ee',15600,6],['hydra','Emerald','tactical','#064e3b','#34d399','#a7f3d0',16200,6],['driver','King Snake','snake','#f8fafc','#111827','#f59e0b',16800,5],['moto','Blood Pressure','carbon','#7f1d1d','#fca5a5','#111827',15400,6]],
+      red:[['sport','Vice','mesh','#db2777','#22d3ee','#f8fafc',24800,4]]
     }}
   ];
 
@@ -87,15 +97,18 @@ window.MS_CASES = (function(){
     cs.list = [];
     cs.byR = RAR.map(() => []);
     RAR.forEach((r, ri) => (cs.items[r.k] || []).forEach(d => {
+      const glove = GLOVE_TYPES.includes(d[0]);
       const sk = {
         id: SKINS.length, ci, ri,
         t: d[0], w: MODELS[d[0]] || d[0], s: d[1], pat: d[2],
         col: [d[3], d[4], d[5]],
         base: Math.max(1, Math.round(d[6] * cs.k)),
         wt: d[7] || 1,
-        mapWp: WEAPON_MAP[d[0]] || 'ak47'
+        mapWp: WEAPON_MAP[d[0]] || 'ak47',
+        glove: glove,
+        cat: glove ? d[0] : null
       };
-      sk.price = SKIN_PRICES[sk.id] || 1;
+      sk.price = glove ? Math.max(1, sk.base) : (SKIN_PRICES[sk.id] || 1);
       sk.name = sk.w + ' | ' + sk.s;
       SKINS.push(sk);
       cs.list.push(sk);
@@ -142,6 +155,7 @@ window.MS_CASES = (function(){
     grd.addColorStop(0.55, sk.col[1]);
     grd.addColorStop(1, sk.col[2]);
 
+    const isGlove = isGloveSkin(sk);
     const isKnife = ['karambit','butterfly','m9','bowie','daggers','navaja','skeleton','fairbairn','kris','kabar'].includes(sk.t);
     const isPistol = ['glock','usp','p250','deagle','fiveseven'].includes(sk.t);
     const isSniper = ['awp','ssg08'].includes(sk.t);
@@ -150,7 +164,18 @@ window.MS_CASES = (function(){
     g.strokeStyle = 'rgba(255,255,255,0.45)';
     g.lineWidth = 1.6;
     g.beginPath();
-    if (isKnife) {
+    if (isGlove) {
+      g.moveTo(-W*0.18, H*0.22);
+      g.quadraticCurveTo(-W*0.28, -H*0.02, -W*0.16, -H*0.18);
+      g.lineTo(-W*0.08, -H*0.28);
+      g.lineTo(-W*0.02, -H*0.16);
+      g.lineTo(W*0.04, -H*0.30);
+      g.lineTo(W*0.10, -H*0.16);
+      g.lineTo(W*0.16, -H*0.26);
+      g.lineTo(W*0.20, -H*0.10);
+      g.quadraticCurveTo(W*0.28, H*0.08, W*0.16, H*0.24);
+      g.closePath();
+    } else if (isKnife) {
       g.moveTo(-W*0.32, H*0.08);
       g.quadraticCurveTo(-W*0.05, -H*0.22, W*0.36, -H*0.10);
       g.quadraticCurveTo(W*0.12, H*0.16, -W*0.12, H*0.16);
@@ -210,6 +235,8 @@ window.MS_CASES = (function(){
     if (typeof SV.freeCaseUsed !== 'boolean') SV.freeCaseUsed = false;
     if (typeof SV.paidCredits !== 'number') SV.paidCredits = 0;
     if (typeof SV.casesOpened !== 'number') SV.casesOpened = 0;
+    if (SV.eqGlove !== null && typeof SV.eqGlove !== 'number') SV.eqGlove = null;
+    if (typeof SV.eqGlove === 'number' && !(SKINS[SV.eqGlove] && SKINS[SV.eqGlove].glove)) SV.eqGlove = null;
 
     if (!SV._casesMigrated) {
       try {
@@ -231,5 +258,7 @@ window.MS_CASES = (function(){
     }
   }
 
-  return { RAR, WEAR, MODELS, SKIN_PRICES, WEAPON_MAP, CASES, SKINS, rollCase, drawSkinIcon, migrateCasesIntoSave };
+  function isGloveSkin(sk) { return Boolean(sk && (sk.glove || GLOVE_TYPES.includes(sk.t))); }
+
+  return { RAR, WEAR, MODELS, SKIN_PRICES, WEAPON_MAP, CASES, SKINS, GLOVE_TYPES, rollCase, drawSkinIcon, migrateCasesIntoSave, isGloveSkin };
 })();
