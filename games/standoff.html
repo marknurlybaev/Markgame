@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mark Strike — Онлайн 3D-шутер и кейсы</title>
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="manifest" href="../markstrike.webmanifest">
+<meta name="theme-color" content="#090d1a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#090d1a;--panel:#11182c;--line:#233054;--accent:#3dff7a;--cyan:#38bdf8;--gold:#ffd24a;--red:#ff4d5a;--text:#e8eefc;--muted:#8ea0c4}
+html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(ellipse at top,#141d38 0%,#070a14 65%) fixed;color:var(--text)}
+.hidden{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:11px;border:none;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(135deg,#3dff7a,#18c964);color:#04150a;transition:.16s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.cyan{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#031320}
+.btn.gold{background:linear-gradient(135deg,#ffd24a,#f59e0b);color:#1f1302}
+.btn.ghost{background:#18223d;color:#d6e2ff;border:1px solid #2d3d68}
+.btn.sm{padding:8px 14px;font-size:13px;border-radius:9px}
+.btn.xs{padding:6px 10px;font-size:12px;border-radius:8px;width:100%}
+
+/* Lobby Shell */
+#lobbyShell{min-height:100%;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:14px;padding:12px 20px;background:rgba(10,14,28,.9);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px);flex-wrap:wrap}
+.back{color:#a8bcdf;text-decoration:none;font-weight:700;padding:7px 12px;border-radius:9px;background:#16203a;border:1px solid #26355c;font-size:14px}
+.back:hover{color:#fff;border-color:var(--cyan)}
+.brand{font-size:22px;font-weight:900;letter-spacing:.5px;background:linear-gradient(90deg,#3dff7a,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.conn-badge{font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;background:#17223a;border:1px solid #2a3c66;color:#9db4dc}
+.conn-badge.ok{background:rgba(61,255,122,.14);border-color:rgba(61,255,122,.45);color:#6eff9d}
+.conn-badge.warn{background:rgba(255,176,46,.14);border-color:rgba(255,176,46,.45);color:#ffd27d}
+.sp{flex:1}
+.nick-wrap{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.nick-wrap input{background:#0c1224;border:1px solid #2b3a63;color:#fff;padding:7px 11px;border-radius:9px;font-size:14px;font-weight:700;width:155px}
+
+.main{max-width:1200px;width:100%;margin:0 auto;padding:18px 20px 60px;flex:1}
+.tabs{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.tab-btn{padding:10px 18px;border-radius:11px;border:1px solid #243358;background:#10172b;color:#a8b9dc;font-weight:800;font-size:15px;cursor:pointer;transition:.15s}
+.tab-btn.on{background:linear-gradient(135deg,#1d2e57,#14203f);border-color:var(--cyan);color:#fff;box-shadow:0 0 18px rgba(56,189,248,.22)}
+.tab-pane{display:none}
+.tab-pane.on{display:block}
+
+.lobby-grid{display:grid;grid-template-columns:1fr 1.45fr;gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel h2{font-size:18px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rooms-list{display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto}
+.room-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0b1122;border:1px solid #223052;border-radius:12px;padding:11px 14px}
+.room-name{font-weight:800;font-size:15px;color:#fff}
+.room-meta{font-size:12px;color:var(--muted);margin-top:3px}
+.empty-rooms{color:var(--muted);font-size:14px;line-height:1.5;padding:18px;text-align:center;background:#0b1122;border-radius:12px;border:1px dashed #243358}
+
+.quick-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.form-row{display:grid;grid-template-columns:1fr 110px;gap:10px;margin-bottom:12px}
+.form-row input,.form-row select{background:#0b1122;border:1px solid #27375e;color:#fff;padding:9px 12px;border-radius:10px;font-size:14px}
+.chk-row{display:flex;align-items:center;gap:8px;font-size:13px;color:#b7c6e4;margin:10px 0 14px;cursor:pointer}
+.map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.map-card{background:#0b1122;border:2px solid #223052;border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;color:inherit;transition:.15s;padding:0}
+.map-card:hover{border-color:#4b69a6;transform:translateY(-2px)}
+.map-card.on{border-color:var(--accent);box-shadow:0 0 18px rgba(61,255,122,.28)}
+.map-card canvas{width:100%;height:78px;display:block}
+.map-info{padding:8px 9px}
+.map-info b{display:block;font-size:13px;color:#fff}
+.map-info span{display:block;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.3}
+
+/* Loadout */
+.ld-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:18px}
+.ld-slot{background:#0b1122;border:1px solid #223052;border-radius:12px;padding:10px 12px}
+.ld-slot label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:700}
+.ld-slot select{width:100%;background:#131c36;border:1px solid #2a3b66;color:#fff;padding:8px 10px;border-radius:8px;font-size:14px;font-weight:700}
+
+/* Cases & Inventory */
+.pricing-banner{background:linear-gradient(135deg,#131e3b,#0d152a);border:1px solid #2c4170;border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:14px;line-height:1.5;color:#cfdcf5;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.free-pill{background:rgba(61,255,122,.18);color:#6eff9d;border:1px solid rgba(61,255,122,.5);padding:4px 10px;border-radius:999px;font-weight:800;font-size:12px}
+.paid-pill{background:rgba(255,210,74,.18);color:#ffd24a;border:1px solid rgba(255,210,74,.5);padding:4px 10px;border-radius:999px;font-weight:800;font-size:12px}
+.cases-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.case-card{background:linear-gradient(160deg,#141d38,#0c1124);border:2px solid var(--cc,#38bdf8);border-radius:16px;padding:16px;text-align:center;position:relative;display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.case-badge{align-self:center;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff}
+.case-icon{font-size:44px;margin:4px 0}
+.case-card h3{font-size:17px;color:#fff}
+.case-sub{font-size:12px;color:var(--muted);margin-bottom:4px}
+
+.roulette-wrap{background:#0b1022;border:2px solid var(--gold);border-radius:16px;padding:16px;margin-bottom:18px}
+.roulette-head{font-weight:800;font-size:16px;margin-bottom:10px;color:var(--gold)}
+.roulette-win{position:relative;overflow:hidden;border-radius:12px;background:#070a15;border:1px solid #26355c;height:132px}
+.roulette-pin{position:absolute;left:50%;top:0;bottom:0;width:3px;background:var(--gold);z-index:5;box-shadow:0 0 12px var(--gold);transform:translateX(-50%)}
+.roulette-strip{display:flex;gap:8px;padding:10px 0;will-change:transform}
+.r-card{flex:0 0 136px;background:#121a33;border:2px solid #334;border-radius:10px;padding:6px;text-align:center}
+.r-card canvas{width:120px;height:66px;display:block;margin:0 auto;border-radius:6px}
+.r-w{font-size:11px;color:#b8c7e4;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-s{font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roulette-res{margin-top:14px;text-align:center;background:#121a33;border-radius:12px;padding:14px}
+.drop-title{font-size:20px;font-weight:900}
+.drop-sub{font-size:13px;color:var(--muted);margin:4px 0 12px}
+.drop-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.inv-card{background:#0d1428;border:2px solid var(--rc,#334);border-radius:12px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:5px}
+.inv-card.eq{box-shadow:0 0 18px rgba(61,255,122,.32)}
+.inv-card canvas{width:100%;height:78px;border-radius:7px;display:block}
+.inv-w{font-size:12px;color:#cfdcf5;font-weight:700}
+.inv-s{font-size:12px;font-weight:800;margin-bottom:4px}
+
+/* Payment Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(4,7,16,.82);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(6px)}
+.modal-box{background:#111930;border:2px solid var(--gold);border-radius:18px;max-width:480px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.modal-box h3{font-size:20px;color:var(--gold);margin-bottom:8px}
+.modal-box p{font-size:14px;color:#c9d7f2;line-height:1.5;margin-bottom:12px}
+.pay-card{background:#0a1022;border:1px solid #2b3d68;border-radius:12px;padding:13px 14px;margin-bottom:14px;font-size:14px;line-height:1.65}
+.pay-card b{color:#fff}
+.pay-phone-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}
+.pay-phone{font-size:17px;font-weight:900;color:#6eff9d}
+.pay-input{width:100%;background:#0a1022;border:1px solid #354c82;color:#fff;padding:11px 13px;border-radius:10px;font-size:15px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.pay-err{color:#ff6b78;font-size:13px;min-height:18px;margin-bottom:8px;font-weight:700}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+
+/* In-Match 3D Shell */
+#gameShell{position:fixed;inset:0;background:#000;overflow:hidden;z-index:40}
+#gl,#hud{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{pointer-events:none}
+.match-bar{position:absolute;top:12px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;z-index:45;pointer-events:none}
+.match-pill{pointer-events:auto;background:rgba(10,14,28,.78);border:1px solid #2a3b66;color:#fff;padding:7px 13px;border-radius:10px;font-size:13px;font-weight:800;backdrop-filter:blur(6px)}
+#lockHint{position:absolute;inset:0;background:rgba(6,10,22,.55);z-index:44;display:none;align-items:center;justify-content:center;cursor:pointer;text-align:center}
+#lockHint div{background:rgba(12,18,36,.92);border:2px solid var(--accent);border-radius:16px;padding:20px 28px;max-width:440px}
+#lockHint h3{font-size:20px;color:#fff;margin-bottom:6px}
+#lockHint p{font-size:13px;color:#b8c7e4;line-height:1.5}
+
+.chat-box{position:absolute;left:16px;bottom:86px;width:min(360px,70vw);z-index:45;pointer-events:none}
+#chatLog{display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto;margin-bottom:6px}
+.chat-line{background:rgba(10,14,28,.7);padding:4px 9px;border-radius:7px;font-size:13px;line-height:1.35;color:#e6eefc}
+.chat-line.sys{color:#ffd24a}
+.chat-line.a b{color:#60a5fa}
+.chat-line.b b{color:#f87171}
+#chatInputWrap{display:none;pointer-events:auto}
+#chatInputWrap.on{display:block}
+#chatInput{width:100%;background:rgba(10,14,28,.92);border:1px solid var(--cyan);color:#fff;padding:8px 10px;border-radius:8px;font-size:13px}
+
+/* Mobile Controls */
+#mobileHud{position:absolute;inset:0;pointer-events:none;z-index:46}
+#mJoy{position:absolute;left:20px;bottom:92px;width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+#mKnob{width:46px;height:46px;border-radius:50%;background:rgba(61,255,122,.7)}
+.m-btns{position:absolute;right:18px;bottom:92px;display:grid;grid-template-columns:repeat(2,64px);gap:10px;pointer-events:auto}
+.m-btn{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(15,23,42,.75);color:#fff;font-weight:900;font-size:14px;touch-action:none}
+.m-btn.fire{background:rgba(255,77,90,.82);border-color:#ff9aa2}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);background:#15203d;border:2px solid var(--cyan);color:#fff;padding:10px 18px;border-radius:12px;z-index:99;opacity:0;transition:.22s;pointer-events:none;font-weight:700;font-size:14px}
+#toast.on{opacity:1;transform:translateX(-50%)}
+
+@media(max-width:860px){.lobby-grid{grid-template-columns:1fr}.form-row{grid-template-columns:1fr}}
+
+/* V3: loadout cards, case art, grenades, promo, install */
+.ld-grid{display:flex;flex-direction:column;gap:14px}
+.ld-slot label{display:block;font-weight:800;color:#bcd0f5;margin-bottom:8px;font-size:14px}
+.ld-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.ld-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px;border-radius:14px;border:1px solid #26355c;background:linear-gradient(180deg,#131c36,#0b1122);color:var(--text);cursor:pointer;text-align:left;font:inherit;transition:.15s}
+.ld-card:hover{transform:translateY(-2px);border-color:#3d5388}
+.ld-card.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(61,255,122,.35),0 8px 24px rgba(61,255,122,.15)}
+.ld-card.nade{cursor:default}
+.ld-card canvas,.case-art,.inv-card canvas,.r-card canvas{width:100%;height:auto;display:block;border-radius:10px}
+.ld-name{font-weight:800;font-size:13.5px}
+.ld-on{color:var(--accent);font-size:11px}
+.ld-skin{font-size:12px;color:var(--muted)}
+.case-card{position:relative;overflow:hidden}
+.case-art{margin:4px 0 6px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.inv-card{border-top:3px solid var(--rc,#4b8bff)}
+.promo-ribbon{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1px solid #2d4a7a;background:linear-gradient(90deg,rgba(61,255,122,.12),rgba(56,189,248,.12),rgba(255,210,74,.10))}
+.promo-ribbon b{color:#fff;margin-right:4px}
+.promo-chip{padding:5px 10px;border-radius:999px;background:rgba(10,16,34,.7);border:1px solid rgba(255,255,255,.12);font-size:12.5px;font-weight:700;color:#dbe7ff}
+.install-btn{margin-left:auto}
+.install-hint{flex-basis:100%;font-size:12.5px;color:#bcd0f5}
+#mNade{background:rgba(56,189,248,.55)}
+#mNadeBar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+#mNadeBar button{min-width:54px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(15,23,42,.8);color:#fff;font-weight:800;font-size:12px;touch-action:none}
+#mNadeBar button.on{border-color:#38bdf8;background:rgba(56,189,248,.45)}
+#mNadeBar button.empty{opacity:.35}
+/* ===== V4: grenade bar, action buttons, upgrader, shop, balance ===== */
+.balance-pill{padding:7px 14px;border-radius:999px;border:1px solid #6b5a1e;background:linear-gradient(135deg,rgba(255,210,74,.18),rgba(255,170,40,.08));color:#ffd24a;font-weight:900;font-size:14px;white-space:nowrap}
+.price-tag{display:inline-block;margin-top:2px;padding:2px 8px;border-radius:999px;background:rgba(255,210,74,.12);border:1px solid rgba(255,210,74,.35);color:#ffd24a;font-weight:900;font-size:12px}
+.inv-actions{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.btn.sell{background:linear-gradient(135deg,#3a2f10,#2a230c);border-color:#8a7322;color:#ffd24a}
+.btn.sell:hover{border-color:#ffd24a}
+#nadeBar{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;display:none;gap:8px;z-index:47;pointer-events:auto;padding:8px;border-radius:18px;background:rgba(8,12,24,.55);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(4px)}
+#gameShell:not(.hidden) #nadeBar{display:flex}
+#nadeBar .nb{position:relative;width:74px;height:70px;border-radius:14px;border:2px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(24,33,60,.92),rgba(12,17,32,.92));color:#fff;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:4px 2px 5px;touch-action:manipulation;transition:transform .12s,border-color .12s,box-shadow .12s}
+#nadeBar .nb canvas{position:absolute;left:50%;top:3px;transform:translateX(-50%);width:50px;height:40px;pointer-events:none}
+#nadeBar .nb span{font-size:12px;line-height:1}
+#nadeBar .nb kbd{position:absolute;left:5px;top:3px;font:800 10px system-ui;color:#ffd24a;background:rgba(0,0,0,.45);border-radius:5px;padding:1px 4px}
+#nadeBar .nb i{position:absolute;right:5px;top:3px;font:800 10px system-ui;font-style:normal;color:#3dff7a}
+#nadeBar .nb:hover{transform:translateY(-2px);border-color:#7dd3fc}
+#nadeBar .nb.on{border-color:#3dff7a;background:linear-gradient(180deg,rgba(20,80,50,.95),rgba(10,40,28,.95));box-shadow:0 0 0 3px rgba(61,255,122,.35),0 0 26px rgba(61,255,122,.65);transform:translateY(-4px)}
+#nadeBar .nb.empty{opacity:.38;filter:grayscale(.8)}
+#nadeHint{position:absolute;left:50%;transform:translateX(-50%);bottom:104px;z-index:47;pointer-events:none;display:none;flex-direction:column;align-items:center;gap:2px;padding:8px 16px;border-radius:14px;background:rgba(8,20,14,.82);border:2px solid #3dff7a;box-shadow:0 0 22px rgba(61,255,122,.35);color:#fff;text-align:center}
+#nadeHint b{color:#3dff7a;font-size:16px}
+#nadeHint span{font-size:13px;color:#d7ffe6}
+#nadeHint.on{display:flex}
+#pcActions{position:absolute;right:18px;bottom:150px;display:none;flex-direction:column;gap:6px;z-index:47;pointer-events:none;align-items:flex-end}
+#gameShell:not(.hidden) #pcActions{display:flex}
+#pcActions div{padding:5px 10px;border-radius:9px;background:rgba(8,12,24,.62);border:1px solid rgba(255,255,255,.12);font-size:12px;font-weight:800;color:#dbe7ff}
+#pcActions kbd{color:#ffd24a;font:900 12px system-ui}
+#pcActions .on{border-color:#3dff7a;color:#3dff7a}
+.m-btn.crouch.on,.m-btn.inspect:active{background:rgba(61,255,122,.55);border-color:#3dff7a}
+.m-btn.fire.throw{background:linear-gradient(135deg,#22c55e,#16a34a)!important;border-color:#86efac!important;box-shadow:0 0 22px rgba(61,255,122,.6);font-size:12px}
+#mThrow{display:none;position:absolute;right:168px;bottom:110px;width:92px;height:92px;border-radius:50%;border:3px solid #86efac;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;font-weight:900;font-size:15px;pointer-events:auto;box-shadow:0 0 26px rgba(61,255,122,.55);touch-action:none}
+#mThrow.on{display:block}
+#mNadeBar{display:none!important}
+@media (pointer:coarse){#pcActions{display:none!important}#nadeBar{bottom:330px;gap:6px;padding:6px}#nadeBar .nb{width:62px;height:62px}#nadeBar .nb canvas{width:44px;height:34px}#nadeBar .nb kbd{display:none}#nadeHint{bottom:412px;max-width:92vw}}
+@media (pointer:coarse) and (orientation:portrait){#nadeBar{left:8px;transform:none;gap:4px;padding:5px}#nadeBar .nb{width:54px;height:60px}#nadeHint{left:8px;transform:none;max-width:330px}}
+@media (pointer:coarse) and (orientation:landscape){#nadeBar{bottom:12px}#nadeBar .nb{width:56px;height:54px}#nadeHint{bottom:80px}}
+/* upgrader */
+.upg-grid{display:grid;grid-template-columns:1fr 340px 1fr;gap:16px;align-items:start}
+.upg-col{background:linear-gradient(180deg,#111a33,#0b1122);border:1px solid #243358;border-radius:16px;padding:14px;min-height:300px}
+.upg-col h3{margin:0 0 10px;font-size:17px}
+.upg-pick{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border-radius:14px;border:2px dashed #2d3f6b;min-height:210px;justify-content:center;text-align:center;background:rgba(5,8,18,.45)}
+.upg-pick.filled{border-style:solid}
+.upg-pick canvas{width:100%;max-width:300px;height:auto;border-radius:10px}
+.upg-pick .nm{font-weight:900;font-size:15px}
+.upg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:10px;max-height:420px;overflow:auto;padding-right:4px}
+.upg-item{border:2px solid #243358;border-top:3px solid var(--rc,#4b8bff);border-radius:12px;background:#0c1326;padding:6px;cursor:pointer;text-align:center;color:#dbe7ff}
+.upg-item canvas{width:100%;height:auto;border-radius:8px;display:block}
+.upg-item .w{font-size:11px;color:#9fb2d8;font-weight:700}
+.upg-item .s{font-size:12px;font-weight:800}
+.upg-item.on{border-color:#3dff7a;box-shadow:0 0 0 2px rgba(61,255,122,.35)}
+.upg-center{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;border-radius:16px;background:radial-gradient(circle at 50% 30%,rgba(56,189,248,.12),rgba(8,12,24,.2));border:1px solid #243358}
+#upgWheel{width:300px;height:300px;max-width:100%}
+.upg-mults{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.upg-mults button{width:auto;min-width:58px}.upg-mults button.on{border-color:#ffd24a;color:#ffd24a}
+.upg-go{width:100%;font-size:18px;padding:14px;border-radius:14px}
+.upg-result{width:100%;text-align:center;padding:12px;border-radius:14px;font-weight:900;display:none}
+.upg-result.win{display:block;background:rgba(61,255,122,.14);border:2px solid #3dff7a;color:#3dff7a}
+.upg-result.lose{display:block;background:rgba(255,77,90,.12);border:2px solid #ff4d5a;color:#ff8a94}
+.upg-chance{font-size:13px;color:#bcd0f5;text-align:center}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.shop-card{border:1px solid #243358;border-top:3px solid var(--rc,#4b8bff);border-radius:14px;background:linear-gradient(180deg,#131c36,#0b1122);padding:8px;display:flex;flex-direction:column;gap:3px}
+.shop-card canvas{width:100%;height:auto;border-radius:9px;display:block}
+.shop-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.shop-tools select,.shop-tools input{background:#0c1326;color:#fff;border:1px solid #2d3f6b;border-radius:9px;padding:7px 10px;font-weight:700}
+@media(max-width:980px){.upg-grid{grid-template-columns:1fr 1fr}.upg-center{grid-column:1/-1;order:-1}#upgWheel{width:250px;height:250px}}
+@media(max-width:560px){.upg-grid{grid-template-columns:1fr}.upg-center{order:-1}}
+
+/* Tactical In-Match Buy Menu (T-29) */
+.match-bar-right{display:flex;align-items:center;gap:8px;pointer-events:auto}
+#buyMenuBtn{background:linear-gradient(135deg,#ffd24a,#f59e0b);color:#1a1102;border:none;font-weight:900}
+#buyMenu{position:absolute;inset:0;z-index:55;background:rgba(5,9,20,.82);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:16px}
+#buyMenu.open{display:flex}
+.bm-panel{width:min(1040px,96vw);max-height:90vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#111a33 0%,#0b1124 100%);border:1px solid #2b3f6e;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.72);overflow:hidden}
+.bm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:rgba(8,13,28,.9);border-bottom:1px solid #22335c;flex-wrap:wrap}
+.bm-title{font-size:19px;font-weight:900;letter-spacing:.6px;color:#fff;display:flex;align-items:center;gap:10px}
+.bm-title span{color:var(--gold)}
+.bm-stats{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bm-money{font-size:20px;font-weight:900;color:#3dff7a;background:rgba(61,255,122,.12);border:1px solid rgba(61,255,122,.4);padding:6px 14px;border-radius:10px}
+.bm-armor{font-size:13px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);padding:6px 11px;border-radius:10px}
+.bm-tabs{display:flex;gap:8px;padding:12px 20px;border-bottom:1px solid #1d2b4e;overflow-x:auto;background:rgba(12,19,38,.7)}
+.bm-tab{padding:8px 14px;border-radius:10px;border:1px solid #263864;background:#14203d;color:#b8c9eb;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;transition:.14s}
+.bm-tab:hover{border-color:#38bdf8;color:#fff}
+.bm-tab.on{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#031320;border-color:transparent}
+.bm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:12px;padding:16px 20px;overflow-y:auto}
+.bm-card{background:#121c36;border:1.5px solid #253661;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:.15s;text-align:left;color:var(--text)}
+.bm-card:hover:not(.locked){border-color:#38bdf8;transform:translateY(-2px);background:#172447}
+.bm-card.active{border-color:#3dff7a;box-shadow:0 0 0 1px rgba(61,255,122,.35) inset}
+.bm-card.owned{border-color:#38bdf8}
+.bm-card.locked{opacity:.58;cursor:not-allowed}
+.bm-card canvas{width:100%;height:96px;border-radius:9px;background:#090f20;display:block}
+.bm-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bm-name{font-size:15px;font-weight:900;color:#fff}
+.bm-price{font-size:14px;font-weight:900;color:#3dff7a}
+.bm-card.locked .bm-price{color:#ff6b78}
+.bm-tag{font-size:11.5px;color:#8fa6d4;font-weight:700}
+.bm-bars{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+.bm-bar-row{display:flex;align-items:center;gap:7px;font-size:11px;color:#9eb3dc}
+.bm-bar-row span:first-child{width:62px;flex-shrink:0}
+.bm-bar-track{flex:1;height:5px;border-radius:99px;background:#0b1224;overflow:hidden}
+.bm-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#3dff7a)}
+.bm-badge{margin-top:auto;padding-top:4px;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:space-between}
+.bm-st-hand{color:#3dff7a}
+.bm-st-slot{color:#38bdf8}
+.bm-st-buy{color:#ffd24a}
+.bm-eq-ico{height:76px;border-radius:9px;background:radial-gradient(circle at 50% 40%,rgba(56,189,248,.18),#090f20);display:flex;align-items:center;justify-content:center;font-size:34px}
+@media(max-width:680px){.bm-grid{grid-template-columns:repeat(2,1fr);gap:8px;padding:10px}.bm-card canvas{height:74px}.bm-title{font-size:15px}}
+
+</style>
+</head>
+<body>
+
+<div id="lobbyShell">
+  <header class="topbar">
+    <a class="back" href="../index.html" id="mgBack">← MarkGame</a><script>if (location.hostname.indexOf("markstrike.") === 0) document.getElementById("mgBack").href = "https://176-124-208-173.sslip.io/";</script>
+    <div class="brand">MARK STRIKE</div>
+    <span id="connBadge" class="conn-badge">Подключение…</span>
+    <div class="sp"></div>
+    <div class="balance-pill" id="balancePill" title="Баланс скинов: продавайте скины и покупайте новые в магазине">Баланс: 0 ₽</div>
+    <div class="nick-wrap">Ник: <input id="nickInput" maxlength="20" placeholder="Ваш ник"></div>
+  </header>
+
+  <main class="main">
+    <nav class="tabs">
+      <button class="tab-btn on" data-tab="play">🌐 Онлайн-матч (10 карт)</button>
+      <button class="tab-btn" data-tab="cases">📦 Кейсы</button>
+      <button class="tab-btn" data-tab="inv">🎒 Инвентарь и арсенал (<span id="invCount">0</span>)</button>
+      <button class="tab-btn" data-tab="upg">⚡ Апгрейдер</button>
+      <button class="tab-btn" data-tab="shop">🛒 Магазин скинов</button>
+    </nav>
+
+    <!-- TAB 1: ONLINE LOBBY & 10 MAPS -->
+    <section class="tab-pane on" id="tab-play">
+      <div class="promo-ribbon" id="promoRibbon">
+        <b>🔥 Обновление Mark Strike:</b>
+        <span class="promo-chip">10 3D-карт</span>
+        <span class="promo-chip">Онлайн-мультиплеер</span>
+        <span class="promo-chip">5 тактических гранат (HE, флешка, Молотов, ложная, дым)</span>
+        <span class="promo-chip">Улучшенное оружие</span>
+        <span class="promo-chip">4 ножа, включая «Тычковые ножи»</span>
+        <span class="promo-chip">Кейсы</span>
+        <span class="promo-chip">Установка на Android и Windows</span>
+        <button class="btn sm cyan install-btn" id="installBtn" type="button">⬇ Установить на Android / Windows</button>
+        <div class="install-hint hidden" id="installHint"></div>
+      </div>
+      <div class="lobby-grid">
+        <div class="panel">
+          <h2>Активные комнаты <button class="btn sm ghost" id="refreshRoomsBtn">Обновить</button></h2>
+          <div class="quick-row">
+            <button class="btn" id="quickPlayBtn" style="flex:1">⚡ Быстрая игра (онлайн)</button>
+          </div>
+          <div id="roomsList" class="rooms-list"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Создать комнату — выберите любую из 10 карт</h2>
+          <form id="createRoomForm">
+            <div class="form-row">
+              <input id="roomNameInput" maxlength="32" placeholder="Название комнаты (например, Вечерний бой)">
+              <select id="maxPlayersInput" title="Максимум игроков">
+                <option value="2">2 игрока</option>
+                <option value="4">4 игрока</option>
+                <option value="6">6 игроков</option>
+                <option value="10" selected>10 игроков</option>
+                <option value="16">16 игроков</option>
+              </select>
+            </div>
+            <div id="mapGrid" class="map-grid"></div>
+            <label class="chk-row">
+              <input type="checkbox" id="botsToggle">
+              <span>Добавить ботов для разминки (по умолчанию выкл. — игра только с живыми игроками)</span>
+            </label>
+            <button class="btn cyan" type="submit" style="width:100%">Создать и войти в матч</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: UNIFIED CASES -->
+    <section class="tab-pane" id="tab-cases">
+      <div id="casePricingBanner" class="pricing-banner"></div>
+      <div id="rouletteWrap" class="roulette-wrap hidden">
+        <div id="rouletteTitle" class="roulette-head">Открываем кейс…</div>
+        <div id="rouletteWindow" class="roulette-win">
+          <div class="roulette-pin"></div>
+          <div id="rouletteStrip" class="roulette-strip"></div>
+        </div>
+        <div id="rouletteResult" class="roulette-res hidden"></div>
+      </div>
+      <div id="casesGrid" class="cases-grid"></div>
+    </section>
+
+    <!-- TAB: UPGRADER -->
+    <section class="tab-pane" id="tab-upg">
+      <div class="panel">
+        <h2>⚡ Апгрейдер скинов</h2>
+        <p style="margin:0 0 12px;color:var(--muted);font-size:13.5px">Поставьте свой скин и выберите желаемый дороже. Шанс победы = цена вашего скина ÷ цена желаемого (от 5% до 80%). При победе вы получаете желаемый скин, при поражении поставленный скин сгорает.</p>
+        <div class="upg-grid">
+          <div class="upg-col">
+            <h3>Ваш скин</h3>
+            <div class="upg-pick" id="upgSrcPick"><span style="color:var(--muted)">Выберите скин из инвентаря ниже</span></div>
+            <div class="upg-list" id="upgSrcList"></div>
+          </div>
+          <div class="upg-center">
+            <canvas id="upgWheel" width="600" height="600"></canvas>
+            <div class="upg-chance" id="upgChanceText">Выберите оба скина</div>
+            <button class="btn gold upg-go" id="upgGoBtn" type="button" disabled>⚡ Улучшить</button>
+            <div class="upg-result" id="upgResult"></div>
+          </div>
+          <div class="upg-col">
+            <h3>Желаемый скин</h3>
+            <div class="upg-pick" id="upgTgtPick"><span style="color:var(--muted)">Выберите желаемый скин ниже</span></div>
+            <div class="upg-mults" id="upgMults" style="margin-top:10px">
+              <button class="btn xs" data-mult="1.5" type="button">×1.5</button>
+              <button class="btn xs" data-mult="2" type="button">×2</button>
+              <button class="btn xs" data-mult="5" type="button">×5</button>
+              <button class="btn xs" data-mult="10" type="button">×10</button>
+              <button class="btn xs" data-mult="0" type="button">Все</button>
+            </div>
+            <div class="upg-list" id="upgTgtList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: SKIN SHOP -->
+    <section class="tab-pane" id="tab-shop">
+      <div class="panel">
+        <h2>🛒 Магазин скинов</h2>
+        <p style="margin:0 0 12px;color:var(--muted);font-size:13.5px">Покупайте любые скины за баланс. Баланс пополняется продажей скинов из инвентаря (кнопка «Продать за X ₽»).</p>
+        <div class="shop-tools">
+          <select id="shopWeapon"><option value="">Все оружия</option></select>
+          <select id="shopSort"><option value="asc">Сначала дешёвые</option><option value="desc">Сначала дорогие</option></select>
+          <label style="font-size:13px;color:#bcd0f5"><input type="checkbox" id="shopAfford"> Только по карману</label>
+          <span class="balance-pill" id="shopBalance">Баланс: 0 ₽</span>
+        </div>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: INVENTORY & WEAPON LOADOUT -->
+    <section class="tab-pane" id="tab-inv">
+      <div class="panel" style="margin-bottom:16px">
+        <h2>Арсенал в бой (клавиши 1–5)</h2>
+        <div id="loadoutGrid" class="ld-grid"></div>
+      </div>
+      <div class="panel">
+        <h2>Ваши скины из кейсов</h2>
+        <div id="invGrid" class="inv-grid"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 50 RUB VTB PAYMENT MODAL -->
+<div id="payModal" class="modal-bg hidden">
+  <div class="modal-box">
+    <h3>Открытие кейса — 50 ₽</h3>
+    <p>Первое пробное открытие уже использовано. Чтобы открыть <b id="payCaseName">кейс</b>, переведите <b>50 ₽</b> по реквизитам ниже и введите одноразовый код активации:</p>
+    <div class="pay-card">
+      <div>Сумма: <b>50 ₽ за 1 открытие кейса</b></div>
+      <div>Банк: <b>ВТБ</b></div>
+      <div class="pay-phone-row">
+        <span>Номер: <span class="pay-phone">+7 985 551-31-31</span></span>
+        <button type="button" class="btn sm ghost" id="copyPhoneBtn">Скопировать номер</button>
+      </div>
+      <div>Получатель: <b>Нурлыбаев Алексей Кубисинович</b></div>
+    </div>
+    <p style="font-size:12.5px;color:#9eb3d6">После перевода 50 ₽ владелец сайта подтвердит платёж и выдаст одноразовый код активации (например, <b>MS-XXXX-XXXX</b>).</p>
+    <input id="payCodeInput" class="pay-input" placeholder="Код активации после перевода (MS-XXXX-XXXX)" maxlength="24">
+    <div id="payError" class="pay-err"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn sm ghost" id="payCancelBtn">Отмена</button>
+      <button type="button" class="btn sm gold" id="payRedeemBtn">Активировать и открыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- IN-MATCH 3D VIEW -->
+<div id="gameShell" class="hidden">
+  <canvas id="gl"></canvas>
+  <canvas id="hud"></canvas>
+  <div class="match-bar">
+    <div class="match-pill" id="matchRoomInfo">Mark Strike</div>
+    <div class="match-bar-right">
+      <button class="btn sm" id="buyMenuBtn" type="button">🛒 Закупка [B]</button>
+      <button class="btn sm ghost" id="leaveMatchBtn" type="button">Выйти в лобби</button>
+    </div>
+  </div>
+  <div id="buyMenu">
+    <div class="bm-panel">
+      <div class="bm-head">
+        <div class="bm-title">🛒 <span>ТАКТИЧЕСКАЯ ЗАКУПКА</span></div>
+        <div class="bm-stats">
+          <div class="bm-armor" id="bmArmor">🛡 Броня: 0</div>
+          <div class="bm-money" id="bmMoney">$4 000</div>
+          <button class="btn sm ghost" id="bmCloseBtn" type="button">✕ В бой [B]</button>
+        </div>
+      </div>
+      <div class="bm-tabs" id="bmTabs">
+        <button class="bm-tab on" data-cat="rifle" type="button">Винтовки</button>
+        <button class="bm-tab" data-cat="smg" type="button">ПП</button>
+        <button class="bm-tab" data-cat="sniper" type="button">Снайперки</button>
+        <button class="bm-tab" data-cat="heavy" type="button">Дробовики и пулемёты</button>
+        <button class="bm-tab" data-cat="pistol" type="button">Пистолеты</button>
+        <button class="bm-tab" data-cat="gear" type="button">Снаряжение</button>
+      </div>
+      <div class="bm-grid" id="bmGrid"></div>
+    </div>
+  </div>
+  <div id="lockHint">
+    <div>
+      <h3>Нажмите, чтобы управлять прицелом</h3>
+      <p>WASD — движение · Мышь — прицел · ЛКМ — выстрел / бросок гранаты · ПКМ — оптика · B — закупка · 1–5 — оружие · G — гранаты · 6 HE · 7 флешка · 8 Молотов · 9 ложная · 0 дым · R — перезарядка · Tab — табло · Enter — чат · Esc — курсор</p>
+    </div>
+  </div>
+  <div class="chat-box">
+    <div id="chatLog"></div>
+    <div id="chatInputWrap"><input id="chatInput" maxlength="160" placeholder="Сообщение в чат комнаты (Enter — отправить)…"></div>
+  </div>
+  <div id="nadeBar">
+    <button type="button" class="nb" data-nade="he"><kbd>6</kbd><i>×1</i><canvas width="100" height="80"></canvas><span>HE</span></button>
+    <button type="button" class="nb" data-nade="flash"><kbd>7</kbd><i>×1</i><canvas width="100" height="80"></canvas><span>Флешка</span></button>
+    <button type="button" class="nb" data-nade="molotov"><kbd>8</kbd><i>×1</i><canvas width="100" height="80"></canvas><span>Молик</span></button>
+    <button type="button" class="nb" data-nade="decoy"><kbd>9</kbd><i>×1</i><canvas width="100" height="80"></canvas><span>Дикой</span></button>
+    <button type="button" class="nb" data-nade="smoke"><kbd>0</kbd><i>×1</i><canvas width="100" height="80"></canvas><span>Дым</span></button>
+  </div>
+  <div id="nadeHint"><b id="nadeHintName">Граната</b><span>Нажми ОГОНЬ / БРОСОК чтобы кинуть · нажми ещё раз на гранату или выбери оружие, чтобы вернуться</span></div>
+  <div id="pcActions"><div><kbd>B</kbd> — закупка оружия</div><div><kbd>F</kbd> — осмотр оружия</div><div id="pcCrouchHint"><kbd>Ctrl</kbd> / <kbd>C</kbd> — присед</div><div><kbd>G</kbd> — гранаты · <kbd>6–0</kbd> — выбор</div></div>
+  <div id="mobileHud" class="hidden">
+    <div id="mJoy"><div id="mKnob"></div></div>
+    <button type="button" id="mThrow">БРОСИТЬ</button>
+    <div class="m-btns">
+      <button class="m-btn fire" id="mFire">Огонь</button>
+      <button class="m-btn" id="mScope">Прицел</button>
+      <button class="m-btn" id="mReload">R</button>
+      <button class="m-btn" id="mJump">Прыг</button>
+      <button class="m-btn" id="mNade">Граната</button>
+      <button class="m-btn inspect" id="mInspect">Осмотр</button>
+      <button class="m-btn crouch" id="mCrouch">Присед</button>
+      <button class="m-btn" id="mNextWp" style="grid-column:span 2;width:138px;border-radius:16px">Сменить оружие</button>
+    </div>
+    <div id="mNadeBar">
+      <button type="button" data-nade="he">HE</button>
+      <button type="button" data-nade="flash">Флешка</button>
+      <button type="button" data-nade="molotov">Молик</button>
+      <button type="button" data-nade="decoy">Дикой</button>
+      <button type="button" data-nade="smoke">Дым</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="../js/three.min.js"></script>
+<script src="../js/markgame-account.js"></script>
+<script src="ms-maps.js"></script>
+<script src="ms-art.js"></script>
+<script src="ms-cases.js"></script>
+<script src="ms-3d.js"></script>
+<script src="ms-engine.js"></script>
+<script>
+(function(){
+  var deferred = null;
+  var btn = document.getElementById('installBtn'), hint = document.getElementById('installHint');
+  function showHint(t){ if (hint) { hint.textContent = t; hint.classList.remove('hidden'); } }
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; });
+  window.addEventListener('appinstalled', function(){ deferred = null; if (btn) btn.textContent = '✓ Установлено'; });
+  if (btn) btn.addEventListener('click', function(){
+    if (window.matchMedia('(display-mode: standalone)').matches) { showHint('Mark Strike уже установлен на этом устройстве.'); return; }
+    if (deferred) { deferred.prompt(); deferred.userChoice.then(function(){ deferred = null; }); return; }
+    var ua = navigator.userAgent;
+    if (/Android/i.test(ua)) showHint('Откройте меню браузера ⋮ и выберите «Установить приложение» или «Добавить на главный экран».');
+    else showHint('В Chrome или Edge нажмите значок установки в адресной строке или меню → «Установить Mark Strike».');
+  });
+  if ('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('../sw.js').catch(function(){}); });
+})();
+</script>
+<script>
+// Облачные сохранения аккаунта MarkGame: после загрузки прогресса из облака перечитываем сохранение
+window.onMarkGameCloudSync = function () {
+  try {
+    var lobby = document.getElementById('lobbyShell');
+    if (lobby && lobby.classList.contains('hidden')) return; // идёт матч — не прерываем
+    var h = location.hash;
+    location.replace(location.pathname + location.search + h);
+    location.reload();
+  } catch (e) { location.reload(); }
+};
+</script>
+</body>
+</html>

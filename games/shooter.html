@@ -17,14 +17,17 @@
  <kbd>E</kbd> (держать у бомбы) — разминировать · <kbd>Shift</kbd> — тихий шаг (точнее стрельба)<br>
  Раунд выигран, если: все наёмники выбыли, время вышло или бомба обезврежена.
  </div>
- <button class="btn" id="start">В бой! 🎯</button>
+ <button class="btn" id="start">В бой! 🎯</button><div><button type="button" class="mgp-btn" id="mgpShMenu" data-paid="💎 Боекомплект + броня + возрождение — 50 ₽" data-free="👑 Боекомплект + броня + возрождение (0 ₽)">💎 Боекомплект + броня + возрождение — 50 ₽</button></div>
 </div>
-<div class="overlay hidden" id="over"><h1 id="otitle">Победа!</h1><p id="ores"></p><button class="btn" id="again">Играть снова</button></div>
-<div class="overlay hidden" id="pause"><h1>Пауза</h1><button class="btn" id="resume">Продолжить</button></div>
+<div class="overlay hidden" id="over"><h1 id="otitle">Победа!</h1><p id="ores"></p><button class="btn" id="again">Играть снова</button><div id="mgpShOverWrap"><button type="button" class="mgp-btn" id="mgpShOver" data-paid="💎 Боекомплект + броня + возрождение — 50 ₽" data-free="👑 Боекомплект + броня + возрождение (0 ₽)">💎 Боекомплект + броня + возрождение — 50 ₽</button></div></div>
+<div class="overlay hidden" id="pause"><h1>Пауза</h1><button class="btn" id="resume">Продолжить</button><div><button type="button" class="mgp-btn" id="mgpShPause" data-paid="💎 Боекомплект + броня + возрождение — 50 ₽" data-free="👑 Боекомплект + броня + возрождение (0 ₽)">💎 Боекомплект + броня + возрождение — 50 ₽</button></div></div>
 </div>
+<button type="button" class="mgp-btn mgp-hud" id="mgpShHud" style="position:fixed;right:10px;top:60px;z-index:16;display:none" data-paid="💎 Боекомплект + броня — 50 ₽" data-free="👑 Боекомплект + броня (0 ₽)">💎 Боекомплект + броня — 50 ₽</button>
 <div class="touch" id="tl"><button data-k="KeyA">◀</button><div style="display:flex;flex-direction:column;gap:6px"><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button></div><button data-k="KeyD">▶</button></div>
 <div class="touch" id="tr"><button data-k="KeyR">R</button><button data-k="KeyE">E</button></div>
 <script src="../common.js"></script>
+<script src="../js/markgame-account.js"></script>
+<script src="../js/markgame-pay.js"></script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');const W=1200,H=760,T=40,COLS=30,ROWS=19;
 const MAP=[
@@ -139,7 +142,9 @@ function fire(e){const w=W_(e);if(e.reloadT>0||e.fireT>0||!e.alive)return;
  SFX.noise(.07,volAt(e.x,e.y)*(e.isPlayer?1.4:1),w.def.snd);
  if(hit)damage(hit,w.def.dmg,e);else spark(x,y,5,'#ccc');
  for(const o of ents)if(o.bot&&o.alive&&o.team!==e.team&&!o.bot.target&&Math.hypot(o.x-e.x,o.y-e.y)<650){o.bot.alertA=Math.atan2(e.y-o.y,e.x-o.x);o.bot.alertT=1.5}}
-function damage(o,d,src){o.hp-=d;o.hitT=.12;spark(o.x,o.y,8,'#fff6a0');
+let shArmor=0,shInv=0;
+function damage(o,d,src){if(o.isPlayer&&(shInv>0||shArmor>0)){if(shInv>0)return;const ab=Math.min(shArmor,d);shArmor-=ab;d-=ab;o.hitT=.12;if(d<=0){SFX.tone(900,.05,'triangle',.05);return}}
+ o.hp-=d;o.hitT=.12;spark(o.x,o.y,8,'#fff6a0');
  if(o.bot&&!o.bot.target){o.bot.alertA=Math.atan2(src.y-o.y,src.x-o.x);o.bot.alertT=2}
  if(o.isPlayer){hurt=.35;SFX.tone(140,.1,'square',.09)}
  if(src.isPlayer)SFX.tone(1100,.04,'triangle',.06);
@@ -190,7 +195,7 @@ function defused(e){if(bomb.state!=='planted')return;bomb.state='defused';SFX.to
 function update(dt){
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.t-=dt}parts=parts.filter(p=>p.t>0);
  for(const t of tracers)t.t-=dt;tracers=tracers.filter(t=>t.t>0);for(const f of feed)f.t-=dt;feed=feed.filter(f=>f.t>0);
- hurt=Math.max(0,hurt-dt);flash=Math.max(0,flash-dt);if(banner)banner.t-=dt;
+ shInv=Math.max(0,shInv-dt);hurt=Math.max(0,hurt-dt);flash=Math.max(0,flash-dt);if(banner)banner.t-=dt;
  for(const e of ents){if(!e.alive){e.deathT+=dt;continue}e.fireT-=dt;e.hitT-=dt;e.muzzle-=dt;e.reveal-=dt;
   if(e.reloadT>0){e.reloadT-=dt;if(e.reloadT<=0){const w=W_(e),n=Math.min(w.def.mag-w.ammo,w.res);w.ammo+=n;w.res-=n;e.reloadT=0}}}
  if(phase==='freeze'){phaseT-=dt;player.angle=Math.atan2(mouse.y-player.y,mouse.x-player.x);if(phaseT<=0)phase='live';return}
@@ -217,7 +222,7 @@ function update(dt){
 function matchOver(){state='over';const win=score[0]>score[1];const best=bestScore('shooter',stats.points);
  document.getElementById('otitle').textContent=win?'🏆 Победа в матче!':'Поражение';
  document.getElementById('ores').innerHTML=`Счёт: <b>${score[0]} : ${score[1]}</b><br>Выбито противников: <b>${stats.kills}</b> · Ты выбывал: ${stats.deaths}<br>Очки: <b style="color:#0ff;font-size:26px">${stats.points}</b><br>Рекорд: <b style="color:#ff0">${best}</b>`;
- document.getElementById('over').classList.remove('hidden')}
+ document.getElementById('over').classList.remove('hidden');document.getElementById('mgpShOverWrap').style.display=win?'none':''}
 
 // ---------- отрисовка ----------
 function visibleToCT(e){if(e.team===0||e.reveal>0)return true;for(const o of ents)if(o.alive&&o.team===0&&Math.hypot(o.x-e.x,o.y-e.y)<900&&los(o.x,o.y,e.x,e.y))return true;return false}
@@ -265,6 +270,7 @@ function draw(){ctx.drawImage(bg,0,0);
  // лента
  ctx.font='13px sans-serif';feed.forEach((f,i)=>{const s=(f.k.isPlayer?'Ты':f.k.name)+'  ➤  '+(f.v.isPlayer?'Ты':f.v.name);ctx.textAlign='right';ctx.globalAlpha=Math.min(1,f.t);ctx.fillStyle='rgba(5,8,20,.8)';const tw=ctx.measureText(s).width;ctx.fillRect(W-tw-30,60+i*24,tw+20,20);ctx.fillStyle=f.k.team?'#fa5':'#6cf';ctx.fillText(s,W-20,75+i*24)});ctx.globalAlpha=1;
  ctx.font='12px sans-serif';ctx.textAlign='left';ctx.fillStyle='#9ab';ctx.fillText('Очки: '+stats.points+' · Выбито: '+stats.kills,14,H-66);
+ if(shArmor>0||shInv>0){ctx.fillStyle='#7fd0ff';ctx.font='bold 13px sans-serif';ctx.fillText('🛡 Броня: '+Math.round(shArmor)+(shInv>0?' · неуязвимость '+shInv.toFixed(1)+' с':''),14,H-48)}
  if(banner&&banner.t>0){ctx.globalAlpha=Math.min(1,banner.t*2);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,H/2-70,W,110);ctx.textAlign='center';ctx.font='bold 44px sans-serif';ctx.fillStyle='#fff';ctx.shadowColor='#0ff';ctx.shadowBlur=20;ctx.fillText(banner.text,W/2,H/2-12);ctx.shadowBlur=0;ctx.font='18px sans-serif';ctx.fillStyle='#bcd';ctx.fillText(banner.sub,W/2,H/2+24);ctx.globalAlpha=1}
  if(hurt>0){ctx.fillStyle=`rgba(255,0,0,${hurt*.5})`;ctx.fillRect(0,0,W,H)}
  if(flash>0){ctx.fillStyle=`rgba(255,240,200,${Math.min(1,flash)})`;ctx.fillRect(0,0,W,H)}
@@ -281,4 +287,27 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(state==='play'){const n=(!player.alive&&keys.Space)?3:1;for(let i=0;i<n;i++)update(dt)}
  draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+
+// ---- платный набор «Боекомплект + броня + возрождение — 50 ₽» (MarkGamePay, для создателя — 0 ₽) ----
+function shSupply(){if(!player)return;
+ for(const k in player.inv){const w=player.inv[k];w.ammo=w.def.mag;w.res=w.def.res}player.reloadT=0;
+ player.hp=100;shArmor=100;shInv=Math.max(shInv,3);}
+function shApplyPack(){
+ if(state==='menu'){begin();shSupply();banner={text:'💎 Боекомплект и броня получены!',sub:'Полный боезапас, 100 HP и броня 100',t:2.5};shHudUI();return}
+ if(state==='over'){ // поражение в матче: продолжаем текущий раунд
+  score[1]=Math.max(0,score[1]-1);
+  state='play';document.getElementById('over').classList.add('hidden');newRound();round--;
+ }
+ if(phase==='end'){phase='live'}
+ if(!player.alive){const sp=center(SSP[0]);player.x=sp.x;player.y=sp.y;player.alive=true;player.deathT=0}
+ shSupply();
+ if(state==='pause'){state='play';document.getElementById('pause').classList.add('hidden')}
+ last=performance.now();banner={text:'💎 Боекомплект и броня!',sub:'Полное HP, броня 100, все магазины полные',t:2.2};
+ SFX.tone(660,.1,'triangle',.08);setTimeout(()=>SFX.tone(990,.14,'triangle',.08),110);shHudUI()}
+function shBuy(){SFX.unlock();window.MarkGamePay.open({title:'Боекомплект + броня + возрождение — 50 ₽',description:'Полное <b>здоровье (100 HP)</b>, <b>броня 100</b> (поглощает урон первой) и <b>полный боезапас</b> для всего оружия. Если ты выбыл или проиграл матч — мгновенное <b>возрождение</b> в текущем раунде с короткой неуязвимостью.',price:50,onGrant:shApplyPack})}
+['mgpShPause','mgpShOver','mgpShMenu','mgpShHud'].forEach(id=>{const b=document.getElementById(id);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();shBuy()})});
+function shHudUI(){const b=document.getElementById('mgpShHud');b.style.display=(state==='play')?'inline-block':'none'}
+setInterval(shHudUI,300);
+const _nr=newRound;newRound=function(){shArmor=0;_nr()};
+window.__SH_PAY__={get:()=>({state,phase,round,score:score&&score.slice(),alive:player&&player.alive,hp:player&&player.hp,armor:shArmor,inv:shInv,ammo:player&&Object.fromEntries(Object.entries(player.inv).map(([k,w])=>[k,[w.ammo,w.res]]))}),killPlayer:()=>{if(player){player.hp=0;player.alive=false}},loseMatch:()=>{score[1]=5;matchOver()},hurt:(d)=>damage(player,d,ents.find(e=>e.team===1)||player),drainAmmo:()=>{for(const k in player.inv){player.inv[k].ammo=0;player.inv[k].res=0}}};
 </script></body></html>

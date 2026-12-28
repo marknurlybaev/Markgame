@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>С.И.А.С.: Архив Объектов — MarkGame</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#05070b;color:#e8f0f8;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* VHS Atmosphere */
+#vhsOverlay{position:fixed;inset:0;pointer-events:none;z-index:5;
+  background:radial-gradient(ellipse at center,transparent 54%,rgba(0,0,0,.64) 100%),
+             repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+#dmgFlash{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .15s;
+  background:radial-gradient(ellipse at center,rgba(255,20,20,.15) 20%,rgba(215,12,12,.78) 100%)}
+#sleepMask{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;background:#000;transition:opacity .2s}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
+.hud-tl{position:absolute;top:12px;left:14px;display:flex;flex-direction:column;gap:7px;max-width:320px}
+.vhs-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(7,11,18,.82);
+  border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:5px 11px;
+  font-family:'Consolas','Courier New',monospace;font-size:12px;letter-spacing:.7px}
+.rec-dot{width:9px;height:9px;border-radius:50%;background:#ff3535;box-shadow:0 0 8px #ff3535;animation:blink 1.1s infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:.25}}
+.obj-badge{font-size:12.5px;color:#ffd45c;font-weight:800;background:rgba(7,11,18,.8);
+  border-left:3px solid #ff4242;padding:5px 10px;border-radius:0 7px 7px 0;width:fit-content}
+.bars{display:flex;flex-direction:column;gap:5px;background:rgba(7,11,18,.8);border:1px solid rgba(255,255,255,.12);
+  border-radius:10px;padding:7px 10px;width:235px}
+.bar-row{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700}
+.bar-row .lbl{width:68px;color:#b8c8dc}
+.bar-track{flex:1;height:8px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;transition:width .12s}
+#hpFill{background:linear-gradient(90deg,#ff3b3b,#ff7452);width:100%}
+#meterFill{background:linear-gradient(90deg,#28c2ff,#6ef2ff);width:50%}
+.bar-val{width:40px;text-align:right;font-family:monospace;font-size:11.5px}
+
+.step-box{background:rgba(7,11,18,.84);border:1px solid rgba(255,204,70,.42);border-radius:10px;
+  padding:8px 11px;font-size:12.5px;line-height:1.4;color:#eef6ff}
+.step-box .st-h{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#ffd45c;font-weight:800;margin-bottom:2px}
+.step-box.ok{border-color:rgba(75,255,145,.65)}
+.step-box.ok .st-h{color:#6dff9e}
+
+.hud-tr{position:absolute;top:12px;right:14px;display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:auto}
+.top-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mini-btn{background:rgba(10,16,26,.85);border:1px solid rgba(255,255,255,.24);color:#e6eef8;
+  border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.mini-btn:hover{border-color:#58d8ff;color:#fff}
+
+/* In-level collapsible rules card */
+#rulesFloat{width:290px;background:rgba(8,13,22,.92);border:1px solid rgba(255,204,70,.48);
+  border-radius:11px;padding:10px 12px;font-size:12px;line-height:1.42;display:none;
+  box-shadow:0 12px 32px rgba(0,0,0,.7)}
+#rulesFloat.open{display:block}
+#rulesFloat h4{color:#ffd45c;font-size:12px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px}
+#rulesFloat ol{padding-left:16px;display:flex;flex-direction:column;gap:5px;color:#d6e4f4}
+
+/* Center cues */
+#crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:9px;height:9px;border:2px solid rgba(220,245,255,.72);border-radius:50%;
+  box-shadow:0 0 6px rgba(0,0,0,.85);transition:transform .1s,border-color .1s}
+#crosshair.active{transform:translate(-50%,-50%) scale(1.5);border-color:#ffd659}
+
+#speechBox{position:absolute;top:16%;left:50%;transform:translateX(-50%);
+  background:rgba(6,9,15,.88);border:1px solid rgba(255,255,255,.22);color:#fff;
+  padding:9px 18px;border-radius:10px;font-size:15px;font-weight:800;letter-spacing:.4px;
+  display:none;text-align:center;max-width:min(560px,90vw);box-shadow:0 8px 28px rgba(0,0,0,.65)}
+#speechBox .who{display:block;font-size:11px;color:#ff8585;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:2px}
+
+#ruleAlert{position:absolute;top:14px;left:50%;transform:translateX(-50%);
+  background:rgba(155,16,22,.94);border:1px solid #ff7a7a;color:#fff;
+  padding:8px 18px;border-radius:9px;font-size:13px;font-weight:800;letter-spacing:.4px;
+  display:none;text-align:center;max-width:min(520px,90vw);box-shadow:0 0 24px rgba(255,40,40,.45)}
+
+#actionBtnWrap{position:absolute;top:58%;left:50%;transform:translateX(-50%);display:none;pointer-events:auto;gap:8px;flex-wrap:wrap;justify-content:center}
+.act-pill{background:rgba(10,16,26,.92);border:1.5px solid #ffd45c;color:#fff4ce;
+  padding:9px 18px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;
+  box-shadow:0 6px 22px rgba(0,0,0,.6);white-space:nowrap}
+.act-pill:hover{background:rgba(255,204,70,.22)}
+.act-pill.danger{border-color:#ff6b6b;color:#ffd6d6}
+
+#toast{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);
+  background:rgba(10,18,28,.92);border:1px solid rgba(72,215,255,.55);color:#dff6ff;
+  padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;opacity:0;
+  transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1}
+
+.controls-hint{position:absolute;bottom:10px;left:14px;font-size:11.5px;color:rgba(195,215,235,.76);
+  background:rgba(6,10,16,.66);padding:5px 10px;border-radius:7px;border:1px solid rgba(255,255,255,.08)}
+
+/* Mobile Controls */
+#mobileControls{position:fixed;inset:0;pointer-events:none;z-index:12;display:none}
+#joyBase{position:absolute;bottom:20px;left:20px;width:118px;height:118px;border-radius:50%;
+  background:rgba(15,25,38,.45);border:2px solid rgba(110,210,255,.45);pointer-events:auto;touch-action:none}
+#joyKnob{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,rgba(130,230,255,.92),rgba(30,130,190,.75));
+  box-shadow:0 0 14px rgba(50,200,255,.45);pointer-events:none}
+.mob-btns{position:absolute;bottom:18px;right:16px;display:grid;grid-template-columns:repeat(2,76px);gap:8px;pointer-events:auto}
+.mob-btn{height:48px;border-radius:12px;border:1.5px solid rgba(140,215,255,.45);
+  background:rgba(10,18,30,.78);color:#e8f6ff;font-size:11.5px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none}
+.mob-btn.act{background:rgba(255,190,45,.26);border-color:#ffd359;color:#fff4ce}
+.mob-btn.on{background:rgba(50,200,255,.32);border-color:#68e5ff}
+
+/* Overlay Screens */
+.screen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 20%,rgba(18,28,44,.86) 0%,rgba(4,6,11,.96) 76%);
+  padding:14px;overflow-y:auto}
+.screen.hidden{display:none}
+.panel{width:min(940px,100%);background:linear-gradient(165deg,rgba(13,19,31,.97),rgba(7,10,17,.99));
+  border:1px solid rgba(90,190,255,.28);border-radius:18px;padding:22px 24px;
+  box-shadow:0 24px 70px rgba(0,0,0,.78);max-height:94vh;overflow-y:auto}
+.brand-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sias-logo{display:flex;align-items:center;gap:12px}
+.eye-emblem{width:46px;height:46px;border-radius:50%;border:2px solid #d9e6f2;display:grid;place-items:center;
+  background:radial-gradient(circle,rgba(255,70,70,.18),rgba(0,0,0,.6));box-shadow:0 0 16px rgba(255,75,75,.25)}
+.sias-title h1{font-size:clamp(22px,3.8vw,32px);letter-spacing:3px;font-weight:900;color:#fff}
+.sias-title .sub{font-size:11.5px;color:#ff8f8f;letter-spacing:1.2px;font-weight:700;text-transform:uppercase}
+.back-link{color:#9fd4ff;text-decoration:none;font-size:13px;font-weight:700;
+  border:1px solid rgba(120,200,255,.32);padding:7px 12px;border-radius:9px;background:rgba(15,26,42,.6)}
+.back-link:hover{border-color:#55d5ff;color:#fff}
+
+.lead{color:#bccce0;font-size:14px;line-height:1.5;margin-bottom:14px}
+.lead b{color:#fff}
+
+/* Level Select Cards */
+.levels-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:12px;margin-bottom:16px}
+.lvl-card{background:linear-gradient(160deg,rgba(18,26,42,.95),rgba(9,13,22,.98));
+  border:1.5px solid rgba(120,175,230,.22);border-radius:14px;padding:14px 15px;
+  cursor:pointer;transition:.16s;display:flex;flex-direction:column;gap:7px;text-align:left;color:inherit}
+.lvl-card:hover{transform:translateY(-3px);border-color:#ff5c6c;box-shadow:0 8px 26px rgba(255,60,80,.22)}
+.lvl-card.done{border-color:rgba(75,245,140,.5)}
+.lvl-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lvl-num{font-family:monospace;font-size:11px;font-weight:800;color:#ffd45c;background:rgba(255,204,70,.12);
+  border:1px solid rgba(255,204,70,.32);padding:2px 7px;border-radius:5px}
+.lvl-done{font-size:11px;font-weight:800;color:#6dff9e;background:rgba(40,180,95,.16);
+  border:1px solid rgba(75,255,145,.4);padding:2px 8px;border-radius:5px}
+.lvl-title{font-size:17px;font-weight:900;color:#fff}
+.lvl-anom{font-size:12px;color:#ff9a9a;font-weight:700}
+.lvl-desc{font-size:12.5px;color:#b2c4da;line-height:1.42;flex:1}
+.lvl-foot{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#87a6c8;padding-top:4px;border-top:1px solid rgba(255,255,255,.07)}
+.lvl-go{color:#fff;background:linear-gradient(135deg,#ff3d4d,#c91936);padding:5px 12px;border-radius:7px;font-weight:800;font-size:12px}
+
+/* Briefing */
+.brief-rules{display:flex;flex-direction:column;gap:9px;margin:14px 0 18px}
+.brief-rule{background:rgba(10,16,26,.85);border:1px solid rgba(255,204,70,.28);border-left:4px solid #ffd45c;
+  border-radius:10px;padding:10px 13px;font-size:13.5px;line-height:1.45;color:#e4eef8}
+.brief-rule b{color:#ffd45c;display:block;font-size:12px;letter-spacing:.7px;text-transform:uppercase;margin-bottom:2px}
+
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:none;border-radius:11px;padding:11px 20px;font-size:14.5px;font-weight:800;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn-primary{background:linear-gradient(135deg,#ff3d3d,#d61c3a);color:#fff;box-shadow:0 6px 22px rgba(255,45,65,.38)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(255,45,65,.55)}
+.btn-sec{background:rgba(28,42,64,.88);color:#dceeff;border:1px solid rgba(110,195,255,.35)}
+.btn-sec:hover{border-color:#68d8ff}
+.btn-yt{background:rgba(255,40,40,.14);color:#ffb3b3;border:1px solid rgba(255,80,80,.38);font-size:13px;padding:9px 14px}
+
+@media (max-width:780px){
+  .hud-tl{top:6px;left:8px;gap:4px;max-width:210px}
+  .bars{width:185px;padding:5px 8px}
+  .step-box{padding:6px 8px;font-size:11px}
+  .hud-tr{top:6px;right:8px}
+  #rulesFloat{width:230px;font-size:11px}
+  .controls-hint{display:none}
+  .panel{padding:15px}
+}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="vhsOverlay"></div>
+<div id="dmgFlash"></div>
+<div id="sleepMask"></div>
+
+<!-- IN-LEVEL HUD -->
+<div id="hud">
+  <div class="hud-tl">
+    <div class="vhs-tag"><span class="rec-dot"></span><span>С.И.А.С. · 1998</span><span id="hudTime">00:00</span></div>
+    <div class="obj-badge" id="hudObjName">ОБЪЕКТ 1 · ПАРИКМАХЕРСКАЯ</div>
+    <div class="bars">
+      <div class="bar-row"><span class="lbl">Здоровье</span><div class="bar-track"><div class="bar-fill" id="hpFill"></div></div><span class="bar-val" id="hpVal">100</span></div>
+      <div class="bar-row" id="meterRow" style="display:none"><span class="lbl" id="meterLbl">Шум</span><div class="bar-track"><div class="bar-fill" id="meterFill"></div></div><span class="bar-val" id="meterVal">0%</span></div>
+    </div>
+    <div class="step-box" id="stepBox">
+      <div class="st-h" id="stepHead">ТЕКУЩАЯ ЗАДАЧА</div>
+      <div id="stepText">Выполняйте протокол С.И.А.С.</div>
+    </div>
+  </div>
+
+  <div class="hud-tr">
+    <div class="top-btns">
+      <button class="mini-btn" id="btnRulesHud" type="button">📋 Правила [Tab]</button>
+      <button class="mini-btn" id="btnMuteHud" type="button">🔊</button>
+      <button class="mini-btn" id="btnPauseHud" type="button">⏸ Пауза</button>
+      <button type="button" class="mgp-btn mgp-hud" id="mgpSiHud" data-paid="💎 Бронежилет агента (+100 HP + 1 щит) — 50 ₽" data-free="👑 Бронежилет агента (+100 HP + 1 щит) (0 ₽)">💎 Бронежилет агента (+100 HP + 1 щит) — 50 ₽</button>
+    </div>
+    <div id="rulesFloat">
+      <h4>Протокол выживания</h4>
+      <ol id="rulesFloatList"></ol>
+    </div>
+  </div>
+
+  <div id="ruleAlert">⚠ НАРУШЕНИЕ ПРАВИЛА</div>
+  <div id="speechBox"><span class="who" id="speechWho">ОБЪЕКТ</span><span id="speechText">...</span></div>
+  <div id="crosshair"></div>
+  <div id="actionBtnWrap"></div>
+  <div id="toast"></div>
+  <div class="controls-hint" id="ctrlHint">WASD — движение · Мышь — обзор · E / ЛКМ — действие · F — фонарь · Shift — тихо/бег · Tab — правила</div>
+</div>
+
+<!-- MOBILE CONTROLS -->
+<div id="mobileControls">
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <div class="mob-btns">
+    <button class="mob-btn act" id="mAct" type="button">Действие</button>
+    <button class="mob-btn" id="mShift" type="button">Тихо/Бег</button>
+    <button class="mob-btn on" id="mFlash" type="button">Свет</button>
+    <button class="mob-btn" id="mRules" type="button">Правила</button>
+  </div>
+</div>
+
+<!-- LEVEL SELECT SCREEN -->
+<div class="screen" id="menuScreen">
+  <div class="panel">
+    <div class="brand-row">
+      <div class="sias-logo">
+        <div class="eye-emblem">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+            <path d="M3 16C7 9.5 12 7 16 7C20 7 25 9.5 29 16C25 22.5 20 25 16 25C12 25 7 22.5 3 16Z" stroke="#e8f2ff" stroke-width="2.2"/>
+            <ellipse cx="16" cy="16" rx="3.2" ry="6.2" fill="#ff4d4d"/>
+          </svg>
+        </div>
+        <div class="sias-title">
+          <h1>С.И.А.С.</h1>
+          <div class="sub">Архив объектов 1998 · Выживание по правилам канала @СИАСархив</div>
+        </div>
+      </div>
+      <a class="back-link" href="../index.html">← MarkGame</a>
+    </div>
+
+    <p class="lead">
+      Каждый уровень — отдельный <b>Объект из архива С.И.А.С.</b> со своим 3D-интерьером и реальными правилами спасения.
+      Все 6 объектов открыты сразу — начни с <b>Объекта 1: Парикмахерская</b> или выбери любую кассету.
+      <span id="clearedSummary" style="color:#6dff9e;font-weight:800;margin-left:6px">Пройдено: 0 / 6</span>
+    </p>
+
+    <div class="levels-grid" id="levelsGrid"></div>
+
+    <div class="btn-row">
+      <a class="btn btn-yt" href="https://www.youtube.com/@%D0%A1%D0%98%D0%90%D0%A1%D0%B0%D1%80%D1%85%D0%B8%D0%B2" target="_blank" rel="noopener">▶ YouTube-канал С.И.А.С. (@СИАСархив)</a>
+    </div>
+  </div>
+</div>
+
+<!-- PROTOCOL BRIEFING SCREEN -->
+<div class="screen hidden" id="briefScreen">
+  <div class="panel" style="max-width:680px">
+    <div class="brand-row">
+      <div>
+        <div id="briefNum" style="font-family:monospace;font-size:12px;color:#ffd45c;font-weight:800;letter-spacing:1px">ОБЪЕКТ 1 · ДЕЛО № 0517</div>
+        <h2 id="briefTitle" style="font-size:26px;color:#fff;margin-top:2px">Парикмахерская</h2>
+        <div id="briefAnom" style="font-size:13px;color:#ff9494;font-weight:700;margin-top:2px">Сущность: Парикмахер</div>
+      </div>
+      <button class="btn btn-sec" id="btnBriefBack" type="button" style="padding:8px 14px;font-size:13px">← К объектам</button>
+    </div>
+    <p id="briefDesc" class="lead" style="margin-bottom:8px"></p>
+    <div style="font-size:12px;color:#ffd45c;font-weight:800;letter-spacing:1px;text-transform:uppercase">📋 ПРОТОКОЛ ВЫЖИВАНИЯ С.И.А.С. (СЛЕДУЙ ПРАВИЛАМ):</div>
+    <div class="brief-rules" id="briefRules"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnEnterObject" type="button">▶ Войти на объект</button>
+      <button class="btn btn-sec" id="btnBriefBack2" type="button">Выбрать другой объект</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE SCREEN -->
+<div class="screen hidden" id="pauseScreen">
+  <div class="panel" style="max-width:440px;text-align:center">
+    <h2 style="font-size:25px;margin-bottom:8px">ПАУЗА</h2>
+    <p style="color:#9eb4ce;font-size:14px;margin-bottom:18px">Запись приостановлена.</p>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn btn-primary" id="btnResume" type="button">▶ Продолжить</button>
+      <button class="btn btn-sec" id="btnRestart" type="button">↻ Заново</button>
+      <button class="btn btn-sec" id="btnMenuPause" type="button">К объектам</button>
+      <button type="button" class="mgp-btn" id="mgpSiPause" data-paid="💎 Бронежилет агента (+100 HP + 1 щит) — 50 ₽" data-free="👑 Бронежилет агента (+100 HP + 1 щит) (0 ₽)">💎 Бронежилет агента (+100 HP + 1 щит) — 50 ₽</button>
+    </div>
+  </div>
+</div>
+
+<!-- END SCREEN (WIN / LOSE) -->
+<div class="screen hidden" id="endScreen">
+  <div class="panel" style="max-width:520px;text-align:center">
+    <div id="endBadge" style="font-size:12px;font-weight:800;letter-spacing:2px;margin-bottom:6px;color:#6dff9e">ОБЪЕКТ ПРОЙДЕН</div>
+    <h2 id="endTitle" style="font-size:28px;margin-bottom:10px">ВЫ ВЫБРАЛИСЬ!</h2>
+    <p id="endDesc" style="color:#b8c8dc;font-size:14px;line-height:1.5;margin-bottom:18px"></p>
+    <div style="display:flex;justify-content:center;gap:14px;margin-bottom:20px;flex-wrap:wrap">
+      <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:9px 16px"><div style="font-size:11px;color:#8ea6c2">ВРЕМЯ</div><div id="endTime" style="font-size:19px;font-weight:800">00:00</div></div>
+      <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:9px 16px"><div style="font-size:11px;color:#8ea6c2">ЗДОРОВЬЕ</div><div id="endHp" style="font-size:19px;font-weight:800">100</div></div>
+    </div>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn btn-primary" id="btnNextObj" type="button">Следующий объект →</button>
+      <button class="btn btn-sec" id="btnRetry" type="button">↻ Ещё раз</button>
+      <button class="btn btn-sec" id="btnEndMenu" type="button">К объектам</button>
+      <span id="mgpSiEndWrap"><button type="button" class="mgp-btn" id="mgpSiEnd" data-paid="💎 Бронежилет агента (+100 HP + 1 щит) — 50 ₽" data-free="👑 Бронежилет агента (+100 HP + 1 щит) (0 ₽)">💎 Бронежилет агента (+100 HP + 1 щит) — 50 ₽</button></span>
+    </div>
+  </div>
+</div>
+
+<script src="../js/three.min.js"></script>
+<script src="../js/markgame-account.js"></script>
+<script src="../js/markgame-pay.js"></script>
+<script>
+(function(){
+'use strict';
+
+// =========================================================================
+// 1. THE 6 REAL OBJECTS FROM YOUTUBE CHANNEL «С.И.А.С.» (@СИАСархив)
+// =========================================================================
+const OBJECTS = [
+  {
+    id: 'obj1',
+    num: 'ОБЪЕКТ 1 · ДЕЛО № 0517',
+    title: 'Парикмахерская',
+    anom: 'Аномалия 517 — Парикмахер (5 глаз, 5 рук)',
+    shortDesc: 'Салон с шахматным полом, зеркалами и молчаливыми клиентами, которые не дышат.',
+    desc: 'Вы зашли в ночную парикмахерскую. Клиенты в очереди не дышат, а к вам выходит Парикмахер — 5 глаз, 5 рук с ножницами, феном, расчёской и пилочкой.',
+    rules: [
+      { h: 'Правило 1 · Не садитесь в кресло', t: 'Не подходите вплотную к Парикмахеру и не садитесь в красные кресла.' },
+      { h: 'Правило 2 · Скажите «Спасибо, не надо» три раза', t: 'Когда Парикмахер зовёт «Следующий!», нажмите [E] (или кнопку ответа) 3 раза, чтобы вежливо отказаться.' },
+      { h: 'Правило 3 · Выходите СПИНОЙ ВПЕРЁД', t: 'После 3-го отказа идите назад (S) к двери, НЕ оборачиваясь и не теряя Парикмахера из вида, пока не прозвенит колокольчик «ДЗЫНЬ!».' }
+    ]
+  },
+  {
+    id: 'obj2',
+    num: 'ОБЪЕКТ 2 · ДЕЛО № 0913',
+    title: 'Лифт (Уровень -13)',
+    anom: 'Аномалия 0913 — Лифтёр (Кассета 07)',
+    shortDesc: 'Кабина лифта в доме № 14 внезапно едет ниже первого этажа — прямо на -13 уровень.',
+    desc: 'Обычный лифт проехал первый этаж и стремительно спускается в глубинные уровни, которых нет на схемах. Внизу на -13 этаже ждёт Лифтёр.',
+    rules: [
+      { h: 'Правило 1 · Нажмите ВСЕ кнопки сразу', t: 'Как только лифт ушёл в минус, подойдите к панели кнопок и нажмите [E] («Нажать все кнопки»), чтобы запутать Лифтёра.' },
+      { h: 'Правило 2 · Не выходите в темноту', t: 'На -13 этаже двери откроются в тёмный провал. Оставайтесь строго внутри кабины!' },
+      { h: 'Правило 3 · Вежливо ответьте Лифтёру', t: 'Когда Лифтёр спросит «Вам на какой этаж?», ответьте вежливо: «На первый, пожалуйста» [E], дождитесь 1-го этажа и выйдите на свет.' }
+    ]
+  },
+  {
+    id: 'obj3',
+    num: 'ОБЪЕКТ 3 · ДЕЛО № 0733',
+    title: 'Бокс № 7',
+    anom: 'Аномалия 0733 — Слухач (Рост 5 м, вес 3 т)',
+    shortDesc: 'Коридор содержания с гаснущими лампами, звенящей ложкой и слепой пятиметровой махиной.',
+    desc: 'Слухач выбрался из Бокса № 7. Глаз у него нет, но он слышит каждый громкий шаг. Ваша цель — добраться до Узкой двери в конце коридора.',
+    rules: [
+      { h: 'Правило 1 · Лампы гаснут — ЗАМРИТЕ!', t: 'Когда звенит ложка и лампы гаснут по одной, полностью остановитесь (не двигайтесь!), пока Слухач прислушивается.' },
+      { h: 'Правило 2 · Бросьте ключи подальше', t: 'Нажмите [E] / «Бросить ключи», чтобы звоном отвлечь Слухача в сторону и освободить проход.' },
+      { h: 'Правило 3 · Идите тихо к Узкой двери', t: 'Двигайтесь тихим шагом (держите Shift / «Тихо») к Узкой двери в конце коридора — 3-тонный Слухач туда не пролезет.' }
+    ]
+  },
+  {
+    id: 'obj4',
+    num: 'ОБЪЕКТ 4 · ДЕЛО № 0286',
+    title: 'Квартира № 286',
+    anom: 'Аномалия 286 — Бесконечная квартира',
+    shortDesc: 'Длинный коридор с красным ковром, молчаливой кухней, ёлкой и пронумерованными дверями.',
+    desc: 'Квартира № 286 тянется бесконечно. Слева — кухня с белыми фигурами за столом, справа — комната с сияющей новогодней ёлкой. Вдоль коридора идут двери с номерами.',
+    rules: [
+      { h: 'Правило 1 · Не садитесь за стол', t: 'На кухне повар зовёт «Садитесь, ужин!». Не заходите к столу и ничего не трогайте.' },
+      { h: 'Правило 2 · К ёлке — не ближе 3 шагов и не смотрите на звезду', t: 'Проходите мимо гостиной по левой стороне коридора и не поднимайте взгляд на звезду на макушке ёлки.' },
+      { h: 'Правило 3 · Считайте двери: 13-я — ВЫХОД', t: 'Не открывайте чужие двери! Дойдите ровно до двери № 13 и откройте её [E], чтобы выбраться.' }
+    ]
+  },
+  {
+    id: 'obj5',
+    num: 'ОБЪЕКТ 5 · ДЕЛО № 0441',
+    title: 'Последняя электричка',
+    anom: 'Аномалия 441 — Контролёр (Маршрут 441)',
+    shortDesc: 'Ночной вагон с молчаливыми пассажирами за газетами, кабиной машиниста и Контролёром.',
+    desc: 'Вы сели в электричку, которая приходит после последней. Кто уснул — едет до конечной, где двери не открываются никогда.',
+    rules: [
+      { h: 'Правило 1 · Не засыпайте!', t: 'Следите за шкалой бодрости: нажимайте [F] («Взбодриться») или двигайтесь, чтобы не уснуть.' },
+      { h: 'Правило 2 · Никогда не открывайте Кабину машиниста', t: 'Дверь «КАБИНА МАШИНИСТА» в голове вагона смертельно опасна — не трогайте её.' },
+      { h: 'Правило 3 · Предъявите билет и выйдите до конечной', t: 'Возьмите билет на скамье [E], спокойно покажите его Контролёру [E] и выйдите через тамбур на промежуточной остановке!' }
+    ]
+  },
+  {
+    id: 'obj6',
+    num: 'ОБЪЕКТ 6 · ДЕЛО № 0612',
+    title: 'Кот Баюн (Трасса 74 км)',
+    anom: 'Аномалия 612 — Кот Баюн',
+    shortDesc: 'Заснеженная ночная трасса, «котята» на дороге, машина СИАС и жёлтые глаза на заднем сиденье.',
+    desc: 'Ночная трасса, 74-й километр. На дороге сидят странные «котята», а из темноты догоняет гигантский Кот Баюн. Пешком от него не убежать.',
+    rules: [
+      { h: 'Правило 1 · Пешком не убежать — в машину!', t: 'Не трогайте «котят» на дороге. Сразу садитесь в машину эвакуации СИАС [E]!' },
+      { h: 'Правило 2 · Держите скорость БЫСТРЕЕ 70 км/ч', t: 'Зажмите W («Газ») и держите скорость выше 70 км/ч, объезжая преграды (A / D), чтобы оторваться.' },
+      { h: 'Правило 3 · Проверьте ЗАДНЕЕ СИДЕНЬЕ', t: 'Когда оторвётесь и появятся глаза сзади — нажмите [E] («Осветить заднее сиденье»), затем доезжайте до поста СИАС!' }
+    ]
+  }
+];
+
+// =========================================================================
+// 2. SAVE / PROGRESS (MarkGame Cloud Account compatible)
+// =========================================================================
+const SAVE_KEY = 'mg_sias_save';
+const BEST_KEY = 'mg_best_sias';
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      return Object.assign({ completed: {}, escapes: 0 }, d);
+    }
+  } catch (_) {}
+  return { completed: {}, escapes: 0 };
+}
+let saveData = loadSave();
+if (!saveData.completed || typeof saveData.completed !== 'object') saveData.completed = {};
+function persistSave() {
+  const cleared = Object.keys(saveData.completed).length;
+  saveData.escapes = Math.max(saveData.escapes || 0, cleared);
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+    localStorage.setItem(BEST_KEY, String(cleared));
+  } catch (_) {}
+  renderLevelGrid();
+}
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+}
+
+// =========================================================================
+// 3. WEB AUDIO API PROCEDURAL SFX
+// =========================================================================
+const AudioEng = {
+  ctx: null,
+  muted: localStorage.getItem('mg_mute') === '1',
+  humGain: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator();
+    const flt = this.ctx.createBiquadFilter();
+    this.humGain = this.ctx.createGain();
+    o1.type = 'sawtooth'; o1.frequency.value = 50;
+    o2.type = 'sine'; o2.frequency.value = 100;
+    flt.type = 'lowpass'; flt.frequency.value = 130;
+    this.humGain.gain.value = this.muted ? 0 : 0.028;
+    o1.connect(flt); o2.connect(flt); flt.connect(this.humGain); this.humGain.connect(this.ctx.destination);
+    o1.start(); o2.start();
+  },
+  toggleMute() {
+    this.muted = !this.muted;
+    try { localStorage.setItem('mg_mute', this.muted ? '1' : '0'); } catch (_) {}
+    if (this.humGain) this.humGain.gain.value = this.muted ? 0 : 0.028;
+    document.getElementById('btnMuteHud').textContent = this.muted ? '🔇' : '🔊';
+  },
+  tone(freq, dur, type, vol, slide) {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(vol || 0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  step(quiet) { this.tone(quiet ? 65 : 105, 0.06, 'triangle', quiet ? 0.018 : 0.05, 40); },
+  click() { this.tone(860, 0.04, 'square', 0.045, 440); },
+  bell() { this.tone(1320, 0.45, 'sine', 0.13, 1280); setTimeout(() => this.tone(1760, 0.35, 'sine', 0.08, 1700), 60); },
+  keys() { for (let i = 0; i < 4; i++) setTimeout(() => this.tone(1500 + i * 240, 0.07, 'triangle', 0.08, 900), i * 55); },
+  warn() { this.tone(150, 0.34, 'sawtooth', 0.16, 44); this.tone(92, 0.4, 'square', 0.12, 34); },
+  ok() { this.tone(420, 0.14, 'triangle', 0.09, 640); setTimeout(() => this.tone(660, 0.2, 'triangle', 0.09, 880), 110); },
+  win() { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => this.tone(f, 0.32, 'triangle', 0.1), i * 120)); }
+};
+document.getElementById('btnMuteHud').textContent = AudioEng.muted ? '🔇' : '🔊';
+
+// =========================================================================
+// 4. PROCEDURAL HIGH-RES TEXTURES (512x512, SMOOTH)
+// =========================================================================
+function makeCheckeredTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  const sz = 64;
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    g.fillStyle = (x + y) % 2 === 0 ? '#dce2e6' : '#1b2128';
+    g.fillRect(x * sz, y * sz, sz, sz);
+  }
+  for (let i = 0; i < 1200; i++) {
+    g.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.07) + ')';
+    g.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 4); return t;
+}
+
+function makeSalonWallTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#7b8a82'); gr.addColorStop(0.55, '#8c9b92');
+  gr.addColorStop(0.56, '#395248'); gr.addColorStop(1, '#263a33');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = '#1b2924'; g.fillRect(0, 282, 512, 8);
+  for (let i = 0; i < 1400; i++) {
+    g.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.05) + ')';
+    g.fillRect(Math.random() * 512, Math.random() * 512, 4, 2);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+function makeWoodTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#7c5331'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = 'rgba(40,22,8,' + (0.06 + Math.random() * 0.1) + ')';
+    g.fillRect(i * 6, 0, 2 + Math.random() * 3, 512);
+  }
+  g.strokeStyle = 'rgba(20,10,4,0.35)'; g.lineWidth = 4;
+  for (let x = 128; x < 512; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+function makeHazardWallTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#5a666c'); gr.addColorStop(0.55, '#68747a');
+  gr.addColorStop(0.56, '#2e413e'); gr.addColorStop(1, '#202e2c');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  g.save(); g.beginPath(); g.rect(0, 444, 512, 34); g.clip();
+  g.fillStyle = '#d4a626'; g.fillRect(0, 444, 512, 34);
+  g.fillStyle = '#15181c';
+  for (let x = -64; x < 576; x += 48) {
+    g.beginPath(); g.moveTo(x, 478); g.lineTo(x + 22, 478); g.lineTo(x + 42, 444); g.lineTo(x + 20, 444); g.closePath(); g.fill();
+  }
+  g.restore();
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+function makeTableclothTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    g.fillStyle = (x + y) % 2 === 0 ? '#f0ede6' : '#c62828';
+    g.fillRect(x * 32, y * 32, 32, 32);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 4); return t;
+}
+
+function makeSignTex(text, bg, fg, sub) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = bg || '#1a0a0c'; g.fillRect(0, 0, 512, 128);
+  g.strokeStyle = fg || '#ff4444'; g.lineWidth = 6; g.strokeRect(6, 6, 500, 116);
+  g.fillStyle = fg || '#ff5555'; g.font = 'bold 42px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, sub ? 48 : 66);
+  if (sub) { g.font = 'bold 22px monospace'; g.fillStyle = '#dde6f0'; g.fillText(sub, 256, 95); }
+  return new THREE.CanvasTexture(c);
+}
+
+// =========================================================================
+// 5. THREE.JS RENDERER & BASE SCENE
+// =========================================================================
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x06090f);
+scene.fog = new THREE.FogExp2(0x06090f, 0.045);
+
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 100);
+scene.add(camera);
+
+const flashLight = new THREE.SpotLight(0xfff6e0, 2.5, 28, Math.PI / 4.2, 0.5, 1.3);
+flashLight.position.set(0.14, -0.08, 0);
+const flashTarget = new THREE.Object3D();
+flashTarget.position.set(0, -0.04, -10);
+camera.add(flashLight); camera.add(flashTarget); flashLight.target = flashTarget;
+
+const camFill = new THREE.PointLight(0x7ca6cc, 0.45, 7.5);
+camera.add(camFill);
+
+const levelGroup = new THREE.Group();
+scene.add(levelGroup);
+
+function clearLevel() {
+  while (levelGroup.children.length) levelGroup.remove(levelGroup.children[0]);
+}
+
+// =========================================================================
+// 6. PROCEDURAL 3D ANOMALY MODELS (EXACT CHANNEL DESIGNS)
+// =========================================================================
+function buildBarberModel() {
+  // 5 eyes, 5 arms (scissors, hairdryer, comb, nail file), no nose (Дело № 0517)
+  const g = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color: 0xe2e6e0, roughness: 0.62 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x161a1e, roughness: 0.5, metalness: 0.5 });
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 1.65, 16), white);
+  torso.position.y = 1.55; g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 14), white);
+  head.scale.set(0.88, 1.45, 0.9); head.position.y = 2.66; g.add(head);
+  // 5 black eyes in cross/pentagon pattern (matching reconstruction!)
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x050608 });
+  [[-0.09, 2.78], [0.09, 2.78], [0, 2.66], [-0.08, 2.54], [0.08, 2.54]].forEach(([ex, ey]) => {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), eyeMat);
+    e.position.set(ex, ey, 0.21); g.add(e);
+  });
+  // 4 side arms + 5th top arm holding hairdryer!
+  const arms = [];
+  [[-0.38, 2.08, 0.55], [0.38, 2.08, -0.55], [-0.36, 1.62, 0.85], [0.36, 1.62, -0.85]].forEach(([ax, ay, rz]) => {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 1.15, 10), white);
+    arm.position.set(ax, ay, 0.14); arm.rotation.z = rz; g.add(arm); arms.push(arm);
+  });
+  // Scissors on upper-left arm
+  const scis = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.05), dark);
+  scis.position.set(-0.78, 2.48, 0.16); g.add(scis);
+  // 5th arm on top holding hairdryer!
+  const arm5 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.65, 8), white);
+  arm5.position.set(0.14, 3.05, 0); arm5.rotation.z = -0.35; g.add(arm5);
+  const dryer = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.32, 10), new THREE.MeshStandardMaterial({ color: 0x3b4d66, metalness: 0.4 }));
+  dryer.rotation.x = Math.PI / 2; dryer.position.set(0.24, 3.3, 0.12); g.add(dryer);
+  // Legs
+  for (const sx of [-0.14, 0.14]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.85, 10), dark);
+    leg.position.set(sx, 0.42, 0); g.add(leg);
+  }
+  const pl = new THREE.PointLight(0xeef8ee, 0.9, 7); pl.position.set(0, 2.5, 0.6); g.add(pl);
+  g.userData.arms = arms;
+  return g;
+}
+
+function buildLifterModel() {
+  const g = new THREE.Group();
+  const uni = new THREE.MeshStandardMaterial({ color: 0x162030, roughness: 0.65 });
+  const pale = new THREE.MeshStandardMaterial({ color: 0xd6d2c8, roughness: 0.72 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 2.0, 16), uni);
+  body.position.y = 1.15; g.add(body);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.6, 0.05), new THREE.MeshBasicMaterial({ color: 0xffd25a }));
+  stripe.position.set(0, 1.65, 0.27); g.add(stripe);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), pale);
+  head.scale.set(0.9, 1.18, 0.9); head.position.y = 2.38; g.add(head);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.23, 0.15, 16), uni);
+  cap.position.y = 2.58; g.add(cap);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x05070a });
+  for (const sx of [-0.08, 0.08]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
+    e.position.set(sx, 2.4, 0.2); g.add(e);
+  }
+  const pl = new THREE.PointLight(0xffb855, 0.85, 6); pl.position.set(0, 2.3, 0.5); g.add(pl);
+  return g;
+}
+
+function buildSluhachModel() {
+  // Huge 5-meter-feel pitch-black eyeless quadruped/hunched beast with stitched white spine (Дело № 0733)
+  const g = new THREE.Group();
+  const blk = new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.45, metalness: 0.25 });
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.85, 18, 14), blk);
+  torso.scale.set(1.15, 1.0, 1.35); torso.position.set(0, 1.75, 0); g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), blk);
+  head.position.set(0, 1.95, 1.05); g.add(head);
+  // Glowing stitched white vertical scar/spine on chest/head
+  const scar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, 0.08), new THREE.MeshBasicMaterial({ color: 0xf4f8ff }));
+  scar.position.set(0, 1.92, 1.44); g.add(scar);
+  for (const [ax, az] of [[-0.95, 0.65], [0.95, 0.65], [-0.8, -0.75], [0.8, -0.75]]) {
+    const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 1.75, 12), blk);
+    limb.position.set(ax, 0.88, az); g.add(limb);
+  }
+  const pl = new THREE.PointLight(0xffffff, 0.7, 6); pl.position.set(0, 2.0, 1.6); g.add(pl);
+  return g;
+}
+
+function buildKontrolerModel() {
+  const g = new THREE.Group();
+  const blue = new THREE.MeshStandardMaterial({ color: 0x1a3566, roughness: 0.55 });
+  const pale = new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.7 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.85, 16), blue);
+  body.position.y = 1.05; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), pale);
+  head.position.y = 2.18; g.add(head);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.23, 0.14, 16), blue);
+  cap.position.y = 2.38; g.add(cap);
+  const pl = new THREE.PointLight(0xfff1c4, 1.4, 9); pl.position.set(0, 2.2, 0.55); g.add(pl);
+  return g;
+}
+
+function buildBayunModel() {
+  const g = new THREE.Group();
+  const fur = new THREE.MeshStandardMaterial({ color: 0x090a0e, roughness: 0.85 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 14), fur);
+  body.scale.set(0.9, 0.85, 1.55); body.position.set(0, 1.25, 0); g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 14), fur);
+  head.position.set(0, 1.85, 1.05); g.add(head);
+  for (const sx of [-0.34, 0.34]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.55, 8), fur);
+    ear.position.set(sx, 2.45, 1.0); ear.rotation.z = sx > 0 ? -0.2 : 0.2; g.add(ear);
+  }
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe44d });
+  for (const sx of [-0.22, 0.22]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), eyeMat);
+    e.position.set(sx, 1.9, 1.62); g.add(e);
+  }
+  const pl = new THREE.PointLight(0xffd23a, 1.6, 12); pl.position.set(0, 2.0, 1.7); g.add(pl);
+  return g;
+}
+
+// =========================================================================
+// 7. GLOBAL GAME STATE & SHARED HELPERS
+// =========================================================================
+const G = {
+  mode: 'menu', // menu | brief | playing | paused | end
+  objIdx: 0,
+  hp: 100,
+  invuln: 0,
+  elapsed: 0,
+  flashOn: true,
+  x: 0, y: 1.65, z: 0,
+  yaw: 0, pitch: 0,
+  bob: 0, stepAcc: 0,
+  bounds: { minX: -4, maxX: 4, minZ: -6, maxZ: 6 },
+  lvl: null, // per-object runtime state
+  actions: [], // active interactive buttons / [E] triggers
+  ruleAlertTimer: 0,
+  speechTimer: 0
+};
+
+const keys = {};
+let isMobile = ('ontouchstart' in window) || window.innerWidth <= 860;
+let mobJoy = { x: 0, y: 0, id: null };
+let mobShift = false;
+let lookTouch = { id: null, x: 0, y: 0 };
+
+function setPillVisible(v) {
+  const p = document.getElementById('mgaPill');
+  if (p) p.classList.toggle('mga-hide', !v);
+}
+
+let toastT = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function showSpeech(who, text, dur) {
+  const b = document.getElementById('speechBox');
+  document.getElementById('speechWho').textContent = who;
+  document.getElementById('speechText').textContent = text;
+  b.style.display = 'block';
+  G.speechTimer = dur || 3.2;
+}
+
+function setStep(head, text, isOk) {
+  const box = document.getElementById('stepBox');
+  box.classList.toggle('ok', !!isOk);
+  document.getElementById('stepHead').textContent = head;
+  document.getElementById('stepText').textContent = text;
+}
+
+function setMeter(show, label, pct, valText, color) {
+  const row = document.getElementById('meterRow');
+  row.style.display = show ? 'flex' : 'none';
+  if (!show) return;
+  document.getElementById('meterLbl').textContent = label;
+  const fill = document.getElementById('meterFill');
+  fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  if (color) fill.style.background = color;
+  document.getElementById('meterVal').textContent = valText;
+}
+
+let siShield = 0;
+function violateRule(ruleName, detail) {
+  if (G.invuln > 0 || G.mode !== 'playing') return;
+  if (siShield > 0) {
+    siShield--; G.invuln = 2.4; AudioEng.ok && AudioEng.ok();
+    const alS = document.getElementById('ruleAlert');
+    alS.textContent = '🛡 БРОНЕЖИЛЕТ АГЕНТА поглотил нарушение (' + ruleName + ')';
+    alS.style.display = 'block'; G.ruleAlertTimer = 3.2;
+    showToast('🛡 Щит поглотил нарушение правила — здоровье не потеряно');
+    return;
+  }
+  G.invuln = 2.4;
+  G.hp = Math.max(0, G.hp - 33);
+  AudioEng.warn();
+  const fl = document.getElementById('dmgFlash');
+  fl.style.opacity = '1'; setTimeout(() => fl.style.opacity = '0', 280);
+  const al = document.getElementById('ruleAlert');
+  al.textContent = '⚠ НАРУШЕНИЕ (' + ruleName + '): ' + detail;
+  al.style.display = 'block';
+  G.ruleAlertTimer = 3.2;
+  if (G.hp <= 0) {
+    endObject(false, 'Вы 3 раза нарушили протокол: ' + detail);
+  }
+}
+
+let lastActionKey = '';
+function setActions(list) {
+  G.actions = list || [];
+  const key = G.actions.map(a => a.label).join('|');
+  if (key === lastActionKey) return;
+  lastActionKey = key;
+  const wrap = document.getElementById('actionBtnWrap');
+  const ch = document.getElementById('crosshair');
+  if (!G.actions.length) {
+    wrap.style.display = 'none'; wrap.innerHTML = '';
+    ch.classList.remove('active');
+    return;
+  }
+  wrap.style.display = 'flex';
+  wrap.innerHTML = '';
+  ch.classList.add('active');
+  G.actions.forEach((a, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'act-pill' + (a.danger ? ' danger' : '');
+    btn.textContent = (idx === 0 ? '[E] ' : '') + a.label;
+    btn.onclick = e => { e.stopPropagation(); a.fn(); };
+    wrap.appendChild(btn);
+  });
+}
+
+function triggerPrimaryAction() {
+  if (G.mode !== 'playing') return;
+  if (G.actions.length > 0) G.actions[0].fn();
+}
+
+// =========================================================================
+// 8. BUILD & UPDATE FOR EACH OF THE 6 UNIQUE 3D OBJECTS
+// =========================================================================
+function buildObjectLevel(idx) {
+  clearLevel();
+  setActions([]);
+  setMeter(false);
+  document.getElementById('sleepMask').style.opacity = '0';
+  G.hp = 100; G.invuln = 0; G.elapsed = 0; G.bob = 0; G.stepAcc = 0; siShield = 0;
+  G.flashOn = true; flashLight.intensity = 2.4;
+  document.getElementById('mFlash').classList.add('on');
+  scene.fog = new THREE.FogExp2(0x070b11, 0.04);
+  scene.background = new THREE.Color(0x070b11);
+
+  const amb = new THREE.AmbientLight(0x708496, 0.78);
+  levelGroup.add(amb);
+
+  if (idx === 0) buildObj1Barber();
+  else if (idx === 1) buildObj2Lift();
+  else if (idx === 2) buildObj3Box7();
+  else if (idx === 3) buildObj4Apt286();
+  else if (idx === 4) buildObj5Train();
+  else if (idx === 5) buildObj6Bayun();
+}
+
+// ---------------- OBJECT 1: ПАРИКМАХЕРСКАЯ (№ 517) ----------------
+function buildObj1Barber() {
+  const W = 9.5, D = 13.5, H = 3.5;
+  G.bounds = { minX: -W / 2 + 0.7, maxX: W / 2 - 0.7, minZ: -D / 2 + 0.8, maxZ: D / 2 - 0.6 };
+  G.x = 0; G.y = 1.65; G.z = 4.6; G.yaw = 0; G.pitch = 0;
+
+  const flr = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: makeCheckeredTex(), roughness: 0.45 }));
+  flr.rotation.x = -Math.PI / 2; levelGroup.add(flr);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x3b4442, roughness: 0.9 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = H; levelGroup.add(ceil);
+
+  const wMat = new THREE.MeshStandardMaterial({ map: makeSalonWallTex(), roughness: 0.75 });
+  const backW = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wMat); backW.position.set(0, H / 2, -D / 2); levelGroup.add(backW);
+  const frontW = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wMat); frontW.rotation.y = Math.PI; frontW.position.set(0, H / 2, D / 2); levelGroup.add(frontW);
+  const leftW = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wMat); leftW.rotation.y = Math.PI / 2; leftW.position.set(-W / 2, H / 2, 0); levelGroup.add(leftW);
+  const rightW = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wMat); rightW.rotation.y = -Math.PI / 2; rightW.position.set(W / 2, H / 2, 0); levelGroup.add(rightW);
+
+  // Fluorescent ceiling lights
+  for (const lz of [-3.5, 0.5, 4.2]) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.25), new THREE.MeshBasicMaterial({ color: 0xeafff2 }));
+    t.position.set(0, H - 0.05, lz); levelGroup.add(t);
+    const pl = new THREE.PointLight(0xd8f5e5, 0.9, 12); pl.position.set(0, H - 0.3, lz); levelGroup.add(pl);
+  }
+
+  // Exit door behind player (z = +D/2) with red neon «ПАРИКМАХЕРСКАЯ» sign & brass bell!
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.55, 0.16), new THREE.MeshStandardMaterial({ color: 0x5c3a24, roughness: 0.6 }));
+  door.position.set(0, 1.275, D / 2 - 0.08); levelGroup.add(door);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 0.12), new THREE.MeshBasicMaterial({ map: makeSignTex('ПАРИКМАХЕРСКАЯ', '#1a0608', '#ff4444') }));
+  sign.position.set(0, 2.95, D / 2 - 0.12); sign.rotation.y = Math.PI; levelGroup.add(sign);
+  const bell = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 12), new THREE.MeshStandardMaterial({ color: 0xffd24a, metalness: 0.85, roughness: 0.2 }));
+  bell.position.set(0, 2.66, D / 2 - 0.22); levelGroup.add(bell);
+
+  // 3 Red Barber Chairs + Wall Mirrors along right wall
+  const redMat = new THREE.MeshStandardMaterial({ color: 0x8f1d22, roughness: 0.5 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xbac4cc, metalness: 0.85, roughness: 0.2 });
+  const mirMat = new THREE.MeshStandardMaterial({ color: 0x88a8b8, metalness: 0.9, roughness: 0.1 });
+  const chairPositions = [];
+  for (const cz of [-3.6, -0.6, 2.4]) {
+    const cg = new THREE.Group(); cg.position.set(3.2, 0, cz);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 0.45, 14), chrome); base.position.y = 0.225; cg.add(base);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 0.85), redMat); seat.position.y = 0.55; cg.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.9, 0.82), redMat); back.position.set(-0.32, 1.05, 0); cg.add(back);
+    levelGroup.add(cg);
+    chairPositions.push({ x: 3.2, z: cz });
+    // Mirror on right wall
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.5, 1.25), mirMat);
+    mir.position.set(W / 2 - 0.06, 1.7, cz); levelGroup.add(mir);
+  }
+
+  // Waiting chairs with silent unbreathing mannequins along left wall
+  const skinM = new THREE.MeshStandardMaterial({ color: 0xc8c0b4, roughness: 0.75 });
+  const shirtCols = [0x3b4d63, 0x5c362e, 0x2f4d3b, 0x4b3f5e];
+  [-3.8, -1.6, 0.6, 2.8].forEach((mz, i) => {
+    const mg = new THREE.Group(); mg.position.set(-3.7, 0, mz);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.5, 0.65), new THREE.MeshStandardMaterial({ color: 0x252d36 }));
+    seat.position.y = 0.25; mg.add(seat);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.75, 12), new THREE.MeshStandardMaterial({ color: shirtCols[i] }));
+    torso.position.y = 0.88; mg.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), skinM);
+    head.position.y = 1.44; mg.add(head);
+    levelGroup.add(mg);
+  });
+
+  // The Barber (Парикмахер — Аномалия 517)
+  const barber = buildBarberModel();
+  barber.position.set(0.3, 0, -3.6);
+  levelGroup.add(barber);
+
+  G.lvl = {
+    type: 'barber',
+    barber, bx: 0.3, bz: -3.6,
+    refusals: 0, refuseCd: 0,
+    phase: 'refuse', // refuse -> retreat
+    chairPositions,
+    turnedAwayTime: 0
+  };
+  setStep('ШАГ 1 / 2 · ОТКАЖИТЕСЬ 3 РАЗА', 'Скажите Парикмахеру «Спасибо, не надо» [E] — 0 / 3');
+  showSpeech('ПАРИКМАХЕР (517)', '«Здравствуйте... СЛЕДУЮЩИЙ! Садитесь в кресло!»', 4);
+}
+
+function updateObj1Barber(dt, t) {
+  const L = G.lvl;
+  if (L.refuseCd > 0) L.refuseCd -= dt;
+  // Animate arms
+  if (L.barber.userData.arms) {
+    L.barber.userData.arms.forEach((a, i) => a.rotation.x = Math.sin(t * 3.5 + i) * 0.22);
+  }
+  // Face player
+  const dx = G.x - L.bx, dz = G.z - L.bz, dist = Math.hypot(dx, dz);
+  L.barber.rotation.y = Math.atan2(dx, dz);
+
+  // Rule 1 check: sitting/stepping on barber chairs or getting too close
+  for (const ch of L.chairPositions) {
+    if (Math.hypot(G.x - ch.x, G.z - ch.z) < 1.15) {
+      violateRule('Правило 1', 'Не садитесь в парикмахерское кресло!');
+      G.x -= 1.2;
+    }
+  }
+  if (dist < 1.65) {
+    violateRule('Правило 1', 'Вы подошли слишком близко к Парикмахеру!');
+    G.z = Math.min(G.bounds.maxZ, G.z + 1.5);
+  }
+
+  // Slowly advances while waiting for refusals
+  if (L.phase === 'refuse') {
+    if (dist > 2.4) {
+      L.bx += (dx / dist) * 0.62 * dt;
+      L.bz += (dz / dist) * 0.62 * dt;
+      L.barber.position.set(L.bx, 0, L.bz);
+    }
+    if (L.refuseCd <= 0) {
+      setActions([{
+        label: 'Сказать: «Спасибо, не надо» (' + (L.refusals + 1) + '/3)',
+        fn: () => {
+          if (L.phase !== 'refuse' || L.refuseCd > 0) return;
+          L.refusals++;
+          L.refuseCd = 1.05;
+          AudioEng.ok();
+          if (L.refusals === 1) {
+            showSpeech('ПАРИКМАХЕР (517)', '«Не вертитесь... Давайте подровняем!»', 3);
+            setStep('ШАГ 1 / 2 · ОТКАЖИТЕСЬ 3 РАЗА', 'Скажите «Спасибо, не надо» [E] — 1 / 3');
+          } else if (L.refusals === 2) {
+            showSpeech('ПАРИКМАХЕР (517)', '«Всего минутку... Следующий!»', 3);
+            setStep('ШАГ 1 / 2 · ОТКАЖИТЕСЬ 3 РАЗА', 'Скажите «Спасибо, не надо» [E] — 2 / 3');
+          } else {
+            L.phase = 'retreat';
+            setActions([]);
+            showSpeech('ПАРИКМАХЕР (517)', '«...Хорошо. Заходите ещё.»', 3.5);
+            setStep('ШАГ 2 / 2 · ВЫХОДИТЕ СПИНОЙ ВПЕРЁД!', 'Идите назад (S) к двери позади вас, НЕ ОБОРАЧИВАЯСЬ до звона колокольчика!', true);
+          }
+        }
+      }]);
+    } else {
+      setActions([]);
+    }
+  } else if (L.phase === 'retreat') {
+    setActions([]);
+    // Rule 3 check: player must keep facing the Barber (not turn around!)
+    const lookX = -Math.sin(G.yaw), lookZ = -Math.cos(G.yaw);
+    const toBx = (L.bx - G.x) / (dist || 1), toBz = (L.bz - G.z) / (dist || 1);
+    const dot = lookX * toBx + lookZ * toBz;
+    if (dot < 0.2) {
+      L.turnedAwayTime += dt;
+      if (L.turnedAwayTime > 0.65) {
+        violateRule('Правило 3', 'Не оборачивайтесь! Выходите СПИНОЙ ВПЕРЁД, глядя на Парикмахера!');
+        L.turnedAwayTime = 0;
+      }
+    } else {
+      L.turnedAwayTime = Math.max(0, L.turnedAwayTime - dt * 2);
+    }
+    // Check exit door at z >= 5.75
+    if (G.z >= 5.65 && Math.abs(G.x) < 1.8) {
+      AudioEng.bell();
+      showToast('🔔 ДЗЫНЬ! Вы вышли из парикмахерской!');
+      endObject(true, 'Колокольчик прозвенел — вы строго соблюли протокол Объекта № 517 и выбрались из Парикмахерской!');
+    }
+  }
+}
+
+// ---------------- OBJECT 2: ЛИФТ (№ 0913 · ЛИФТЁР) ----------------
+function buildObj2Lift() {
+  const W = 3.2, D = 3.2, H = 3.0;
+  G.bounds = { minX: -1.15, maxX: 1.15, minZ: -1.15, maxZ: 1.15 };
+  G.x = 0; G.y = 1.65; G.z = 0.45; G.yaw = 0; G.pitch = 0;
+
+  const wood = new THREE.MeshStandardMaterial({ map: makeWoodTex(), roughness: 0.65 });
+  const flr = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.7 }));
+  flr.rotation.x = -Math.PI / 2; levelGroup.add(flr);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x3b3e42 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = H; levelGroup.add(ceil);
+
+  // Side & back walls
+  const backW = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wood); backW.rotation.y = Math.PI; backW.position.set(0, H / 2, D / 2); levelGroup.add(backW);
+  const leftW = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wood); leftW.rotation.y = Math.PI / 2; leftW.position.set(-W / 2, H / 2, 0); levelGroup.add(leftW);
+  const rightW = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wood); rightW.rotation.y = -Math.PI / 2; rightW.position.set(W / 2, H / 2, 0); levelGroup.add(rightW);
+
+  // Cabin ceiling lamp
+  const cabLight = new THREE.PointLight(0xffe9c2, 1.35, 9); cabLight.position.set(0, H - 0.25, 0); levelGroup.add(cabLight);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff5db }));
+  lamp.position.set(0, H - 0.04, 0); levelGroup.add(lamp);
+
+  // Front sliding steel doors (z = -D/2)
+  const metal = new THREE.MeshStandardMaterial({ color: 0x626c75, roughness: 0.42, metalness: 0.65 });
+  const doorL = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.45, 0.14), metal); doorL.position.set(-0.78, 1.225, -D / 2); levelGroup.add(doorL);
+  const doorR = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.45, 0.14), metal); doorR.position.set(0.78, 1.225, -D / 2); levelGroup.add(doorR);
+  const topFrame = new THREE.Mesh(new THREE.BoxGeometry(W, 0.6, 0.2), new THREE.MeshStandardMaterial({ color: 0x3b4148 }));
+  topFrame.position.set(0, 2.72, -D / 2); levelGroup.add(topFrame);
+
+  // Digital floor display canvas
+  const dispC = document.createElement('canvas'); dispC.width = 256; dispC.height = 96;
+  const dispTex = new THREE.CanvasTexture(dispC);
+  const dispMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.34), new THREE.MeshBasicMaterial({ map: dispTex }));
+  dispMesh.position.set(0, 2.68, -D / 2 + 0.12); levelGroup.add(dispMesh);
+
+  // Button panel on left wall
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.15, 0.42), new THREE.MeshStandardMaterial({ color: 0x8e99a4, metalness: 0.6, roughness: 0.3 }));
+  panel.position.set(-W / 2 + 0.05, 1.4, -0.75); levelGroup.add(panel);
+  const btns = [];
+  for (let i = 0; i < 8; i++) {
+    const bm = new THREE.MeshBasicMaterial({ color: 0x44505c });
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 10), bm);
+    b.rotation.z = Math.PI / 2;
+    b.position.set(-W / 2 + 0.1, 1.05 + (i % 4) * 0.22, -0.84 + Math.floor(i / 4) * 0.18);
+    levelGroup.add(b); btns.push(bm);
+  }
+
+  // Outside lobby (dark at -13, warm lit at floor 1)
+  const outFloor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ color: 0x20242a }));
+  outFloor.rotation.x = -Math.PI / 2; outFloor.position.set(0, 0, -D / 2 - 4); levelGroup.add(outFloor);
+  const outLight = new THREE.PointLight(0xfff0cc, 0, 12); outLight.position.set(0, 2.5, -D / 2 - 2.6); levelGroup.add(outLight);
+
+  // Lifter entity outside
+  const lifter = buildLifterModel();
+  lifter.position.set(0, 0, -D / 2 - 1.35);
+  lifter.visible = false;
+  levelGroup.add(lifter);
+
+  function drawFloor(num, arrow) {
+    const g = dispC.getContext('2d');
+    g.fillStyle = '#0d090a'; g.fillRect(0, 0, 256, 96);
+    g.fillStyle = num < 0 ? '#ff3a3a' : '#ffaa33';
+    g.font = 'bold 56px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText((arrow || '') + ' ' + num, 128, 50);
+    dispTex.needsUpdate = true;
+  }
+  drawFloor(6, '▼');
+
+  G.lvl = {
+    type: 'lift',
+    floor: 6, timer: 0,
+    phase: 'descending', // descending -> minus13 -> lifterAsk -> ascending -> exitReady
+    allPressed: false,
+    doorOpen: 0,
+    doorL, doorR, btns, lifter, outLight, cabLight, drawFloor
+  };
+  setStep('ШАГ 1 / 3 · ЛИФТ ЕДЕТ ВНИЗ!', 'Если этаж уйдёт ниже 1 — нажмите ВСЕ кнопки на панели слева [E]!');
+  showSpeech('КАБИНА ЛИФТА', '«Эй... а почему мы не остановились на первом?!»', 3.5);
+}
+
+function updateObj2Lift(dt, t) {
+  const L = G.lvl;
+  L.timer += dt;
+  const targetDoor = (L.phase === 'minus13' || L.phase === 'lifterAsk' || L.phase === 'exitReady') ? 1 : 0;
+  L.doorOpen += (targetDoor - L.doorOpen) * Math.min(1, dt * 3.5);
+  L.doorL.position.x = -0.78 - L.doorOpen * 1.15;
+  L.doorR.position.x = 0.78 + L.doorOpen * 1.15;
+
+  // Expand bounds only when safe exit is ready, or let player step out at -13 to enforce Rule 2!
+  G.bounds.minZ = (L.doorOpen > 0.7) ? -3.4 : -1.15;
+
+  if (L.phase === 'descending') {
+    // Drop floor every 0.75s: 6 -> 1 -> -1 -> -4 -> -7 -> -10 -> -13
+    const seq = [6, 3, 1, -1, -4, -7, -10, -13];
+    const stepIdx = Math.min(seq.length - 1, Math.floor(L.timer / 1.1));
+    if (L.floor !== seq[stepIdx]) {
+      L.floor = seq[stepIdx];
+      L.drawFloor(L.floor, '▼');
+      AudioEng.click();
+    }
+    if (L.floor < 1 && !L.allPressed) {
+      setActions([{
+        label: 'Нажать ВСЕ кнопки сразу!',
+        fn: () => {
+          L.allPressed = true;
+          L.btns.forEach(bm => bm.color.setHex(0xffd45c));
+          AudioEng.ok();
+          showToast('Все кнопки нажаты — он запутался!');
+          setActions([]);
+          setStep('ШАГ 2 / 3 · ДВЕРИ ОТКРЫВАЮТСЯ...', 'Если за дверями темнота (-13 этаж) — НЕ ВЫХОДИТЕ из кабины!');
+        }
+      }]);
+    }
+    if (L.timer >= 8.2) {
+      if (!L.allPressed) {
+        violateRule('Правило 1', 'Вы не успели нажать все кнопки, когда лифт пошёл в минус!');
+      }
+      L.phase = 'minus13'; L.timer = 0;
+      L.cabLight.intensity = 0.55;
+      setActions([]);
+      setStep('ШАГ 2 / 3 · НЕ ВЫХОДИТЕ!', 'Уровень -13. Двери открылись в темноту — стойте внутри кабины!');
+    }
+  } else if (L.phase === 'minus13') {
+    if (G.z < -1.55) {
+      violateRule('Правило 2', 'Не выходите в темноту на -13 этаже!');
+      G.z = 0.2;
+    }
+    if (L.timer >= 2.6) {
+      L.phase = 'lifterAsk'; L.timer = 0;
+      L.lifter.visible = true;
+      showSpeech('ЛИФТЁР (ОБЪЕКТ 0913)', '«Добрый вечер... Вам на какой этаж?»', 6);
+      setStep('ШАГ 3 / 3 · ОТВЕТЬТЕ ВЕЖЛИВО', 'Ответьте Лифтёру: «На первый, пожалуйста» [E]!');
+      setActions([
+        {
+          label: 'Ответить: «На первый, пожалуйста»',
+          fn: () => {
+            L.phase = 'ascending'; L.timer = 0;
+            AudioEng.ok();
+            setActions([]);
+            showSpeech('ЛИФТЁР (ОБЪЕКТ 0913)', '«На первый... Хорошо. Всего доброго.»', 3);
+            setStep('ПОДЪЁМ НА 1-Й ЭТАЖ', 'Двери закрываются — ждите 1-й этаж и выходите на свет!', true);
+          }
+        },
+        {
+          label: 'Крикнуть: «Отпусти меня!»',
+          danger: true,
+          fn: () => {
+            violateRule('Правило 3', 'Нужно отвечать Лифтёру спокойно и вежливо: «На первый, пожалуйста»!');
+          }
+        }
+      ]);
+    }
+  } else if (L.phase === 'lifterAsk') {
+    if (G.z < -1.55) {
+      violateRule('Правило 2', 'Не выходите на -13 этаже!');
+      G.z = 0.2;
+    }
+  } else if (L.phase === 'ascending') {
+    L.lifter.visible = false;
+    L.cabLight.intensity = 1.35;
+    const seq = [-13, -9, -5, -1, 1];
+    const si = Math.min(seq.length - 1, Math.floor(L.timer / 0.8));
+    if (L.floor !== seq[si]) { L.floor = seq[si]; L.drawFloor(L.floor, '▲'); AudioEng.click(); }
+    if (L.timer >= 3.8) {
+      L.phase = 'exitReady';
+      L.outLight.intensity = 2.0;
+      AudioEng.bell();
+      setStep('ВЫХОДИТЕ НА 1-М ЭТАЖЕ!', 'Вы на 1-м этаже — выходите из лифта вперёд (W)!', true);
+    }
+  } else if (L.phase === 'exitReady') {
+    if (G.z < -1.9) {
+      endObject(true, 'Вы нажали все кнопки, не вышли на -13 этаже и вежливо ответили Лифтёру. Объект № 0913 пройден!');
+    }
+  }
+}
+
+// ---------------- OBJECT 3: БОКС № 7 (№ 0733 · СЛУХАЧ) ----------------
+function buildObj3Box7() {
+  const W = 4.6, D = 26, H = 3.8;
+  G.bounds = { minX: -W / 2 + 0.65, maxX: W / 2 - 0.65, minZ: -D / 2 + 0.9, maxZ: D / 2 - 0.8 };
+  G.x = 0; G.y = 1.65; G.z = 11.2; G.yaw = 0; G.pitch = 0;
+
+  const flr = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x2a3136, roughness: 0.7 }));
+  flr.rotation.x = -Math.PI / 2; levelGroup.add(flr);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x1e2428 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = H; levelGroup.add(ceil);
+
+  const wMat = new THREE.MeshStandardMaterial({ map: makeHazardWallTex(), roughness: 0.8 });
+  const leftW = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wMat); leftW.rotation.y = Math.PI / 2; leftW.position.set(-W / 2, H / 2, 0); levelGroup.add(leftW);
+  const rightW = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wMat); rightW.rotation.y = -Math.PI / 2; rightW.position.set(W / 2, H / 2, 0); levelGroup.add(rightW);
+  const backW = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wMat); backW.position.set(0, H / 2, -D / 2); levelGroup.add(backW);
+  const frontW = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wMat); frontW.rotation.y = Math.PI; frontW.position.set(0, H / 2, D / 2); levelGroup.add(frontW);
+
+  // 5 Ceiling lights that go out one by one when Слухач listens!
+  const lamps = [];
+  for (let i = 0; i < 5; i++) {
+    const lz = -9 + i * 4.5;
+    const mat = new THREE.MeshBasicMaterial({ color: 0xdff5ff });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.28), mat); m.position.set(0, H - 0.05, lz); levelGroup.add(m);
+    const pl = new THREE.PointLight(0xbbe4ff, 1.0, 11); pl.position.set(0, H - 0.35, lz); levelGroup.add(pl);
+    lamps.push({ mat, pl });
+  }
+
+  // Narrow steel escape door (УЗКАЯ ДВЕРЬ) at far end z = -D/2
+  const nDoor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.25, 0.18), new THREE.MeshStandardMaterial({ color: 0x26543d, roughness: 0.45, metalness: 0.55 }));
+  nDoor.position.set(0, 1.125, -D / 2 + 0.08); levelGroup.add(nDoor);
+  const nSign = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.42, 0.08), new THREE.MeshBasicMaterial({ map: makeSignTex('УЗКАЯ ДВЕРЬ', '#0d261a', '#5eff9a') }));
+  nSign.position.set(0, 2.65, -D / 2 + 0.1); levelGroup.add(nSign);
+
+  // Слухач (5m giant eyeless shadow)
+  const sluhach = buildSluhachModel();
+  sluhach.position.set(0, 0, -4.5);
+  levelGroup.add(sluhach);
+
+  // Key pickup / thrown key marker
+  const keyRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 8, 16), new THREE.MeshBasicMaterial({ color: 0xffd45c }));
+  keyRing.visible = false; levelGroup.add(keyRing);
+
+  G.lvl = {
+    type: 'box7',
+    sluhach, sx: 0, sz: -4.5,
+    lamps, keyRing,
+    listening: false, listenTimer: 3.5,
+    distracted: 0, keysLeft: 3,
+    noise: 0
+  };
+  setMeter(true, 'Шум', 0, 'Тихо', 'linear-gradient(90deg,#38d980,#ffd45c)');
+  setStep('ДОБЕРИТЕСЬ ДО УЗКОЙ ДВЕРИ', 'Идите тихо (Shift). Когда лампы гаснут — ЗАМРИТЕ! [E] — бросить ключи.');
+  showSpeech('БОКС № 7', '«Ложка звенит в стакане... Слухач в коридоре. Не шумите!»', 4);
+}
+
+function updateObj3Box7(dt, t, movedDist, shiftHeld) {
+  const L = G.lvl;
+  L.listenTimer -= dt;
+  if (L.listenTimer <= 0) {
+    L.listening = !L.listening;
+    L.listenTimer = L.listening ? 3.4 : 4.2;
+    if (L.listening) {
+      AudioEng.keys();
+      showSpeech('СЛУХАЧ ПРИСЛУШИВАЕТСЯ!', '«ЛАМПЫ ГАСНУТ! ЗАМРИТЕ И НЕ ДВИГАЙТЕСЬ!»', 3.2);
+    }
+  }
+
+  // Lamps flicker out during listening!
+  L.lamps.forEach((lp, i) => {
+    const on = !L.listening || (Math.sin(t * 24 + i * 2) > 0.72);
+    lp.pl.intensity = on ? 0.95 : 0.08;
+    lp.mat.color.setHex(on ? 0xdff5ff : 0x1a2228);
+  });
+
+  // Noise calculation
+  const stepNoise = movedDist > 0.004 ? (shiftHeld ? 18 : 78) : 0;
+  L.noise += (stepNoise - L.noise) * Math.min(1, dt * 6);
+  const col = L.noise > 55 ? 'linear-gradient(90deg,#ff3b3b,#ff8844)' : 'linear-gradient(90deg,#38d980,#68e5ff)';
+  setMeter(true, 'Шум', L.noise, Math.round(L.noise) + '%', col);
+
+  // Rule 1: moving during listening phase
+  if (L.listening && movedDist > 0.012 && L.distracted <= 0) {
+    violateRule('Правило 1', 'Лампы погасли — нужно ЗАМЕРЕТЬ, пока Слухач прислушивается!');
+  }
+
+  // Слухач movement
+  if (L.distracted > 0) {
+    L.distracted -= dt;
+    // Moves toward thrown keys behind player or side
+    const tx = L.keyRing.position.x, tz = L.keyRing.position.z;
+    const dx = tx - L.sx, dz = tz - L.sz, d = Math.hypot(dx, dz);
+    if (d > 0.8) { L.sx += (dx / d) * 3.8 * dt; L.sz += (dz / d) * 3.8 * dt; L.sluhach.rotation.y = Math.atan2(dx, dz); }
+  } else {
+    // Patrols between z = -7 and z = +6, or charges if player makes loud noise!
+    const targetZ = (L.noise > 50) ? G.z : (-2 + Math.sin(t * 0.45) * 6.5);
+    const dz = targetZ - L.sz;
+    const spd = L.noise > 50 ? 3.5 : 1.5;
+    L.sz += Math.sign(dz) * Math.min(Math.abs(dz), spd * dt);
+    L.sluhach.rotation.y = dz > 0 ? 0 : Math.PI;
+  }
+  L.sluhach.position.set(L.sx, 0, L.sz);
+
+  // Contact check
+  if (Math.hypot(G.x - L.sx, G.z - L.sz) < 1.85 && L.distracted <= 0) {
+    violateRule('Правило 2–3', 'Слухач вас задел! Бросайте ключи [E] и двигайтесь тихо (Shift)!');
+    G.z = Math.min(G.bounds.maxZ, G.z + 2.4);
+  }
+
+  // Actions: throw keys OR open narrow exit door
+  const acts = [];
+  if (G.z < -10.3) {
+    acts.push({
+      label: 'Уйти в УЗКУЮ ДВЕРЬ (Выход)',
+      fn: () => {
+        AudioEng.ok();
+        endObject(true, 'Вы проскользнули в узкую дверь — 3-тонный Слухач не смог пролезть! Объект № 0733 пройден!');
+      }
+    });
+  }
+  if (L.keysLeft > 0) {
+    acts.push({
+      label: 'Бросить ключи для отвлечения (осталось: ' + L.keysLeft + ')',
+      fn: () => {
+        L.keysLeft--;
+        L.distracted = 5.5;
+        L.keyRing.position.set(G.x > 0 ? -1.4 : 1.4, 0.25, Math.min(11, G.z + 5.5));
+        L.keyRing.visible = true;
+        AudioEng.keys();
+        showToast('🔑 Звон ключей! Слухач отвлёкся на 5 секунд — уходите к Узкой двери!');
+      }
+    });
+  }
+  setActions(acts);
+}
+
+// ---------------- OBJECT 4: КВАРТИРА № 286 (№ 0286) ----------------
+function buildObj4Apt286() {
+  const W = 3.4, D = 38, H = 3.1;
+  G.bounds = { minX: -1.3, maxX: 1.3, minZ: -17.8, maxZ: 17.8 };
+  G.x = 0; G.y = 1.65; G.z = 16.5; G.yaw = 0; G.pitch = 0;
+
+  // Corridor floor + red carpet runner
+  const flr = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 0.75 }));
+  flr.rotation.x = -Math.PI / 2; levelGroup.add(flr);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.5, D - 1), new THREE.MeshStandardMaterial({ color: 0x6e1d20, roughness: 0.9 }));
+  rug.rotation.x = -Math.PI / 2; rug.position.y = 0.01; levelGroup.add(rug);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x3a372e }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = H; levelGroup.add(ceil);
+
+  const wallM = new THREE.MeshStandardMaterial({ color: 0x5c5848, roughness: 0.85 });
+  const endW1 = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallM); endW1.position.set(0, H / 2, -D / 2); levelGroup.add(endW1);
+  const endW2 = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallM); endW2.rotation.y = Math.PI; endW2.position.set(0, H / 2, D / 2); levelGroup.add(endW2);
+  const lw = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wallM); lw.rotation.y = Math.PI / 2; lw.position.set(-W / 2, H / 2, 0); levelGroup.add(lw);
+  const rw = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wallM); rw.rotation.y = -Math.PI / 2; rw.position.set(W / 2, H / 2, 0); levelGroup.add(rw);
+
+  // Warm hanging bulb lamps along corridor
+  for (let z = 14; z >= -16; z -= 6) {
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
+    bulb.position.set(0, H - 0.35, z); levelGroup.add(bulb);
+    const pl = new THREE.PointLight(0xffdfaa, 0.85, 11); pl.position.set(0, H - 0.5, z); levelGroup.add(pl);
+  }
+
+  // Open KITCHEN alcove on left at z = +6 (tablecloth, silent figures, tall chef)
+  const kGrp = new THREE.Group(); kGrp.position.set(-W / 2 - 2.2, 0, 6);
+  const kFlr = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5.2), new THREE.MeshStandardMaterial({ color: 0x423a2c }));
+  kFlr.rotation.x = -Math.PI / 2; kGrp.add(kFlr);
+  const table = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.82, 3.4), new THREE.MeshStandardMaterial({ map: makeTableclothTex() }));
+  table.position.set(0, 0.41, 0); kGrp.add(table);
+  // Tall white chef at head of table
+  const chef = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 1.85, 12), new THREE.MeshStandardMaterial({ color: 0xe6e6e0 }));
+  chef.position.set(0, 1.15, -1.9); kGrp.add(chef);
+  const chefH = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf0f0ec }));
+  chefH.scale.set(0.85, 1.7, 0.85); chefH.position.set(0, 2.35, -1.9); kGrp.add(chefH);
+  const kLight = new THREE.PointLight(0xffd288, 1.1, 8); kLight.position.set(0, 2.6, 0); kGrp.add(kLight);
+  levelGroup.add(kGrp);
+  // Kitchen doorway frame marker on left wall
+  const kSign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.38), new THREE.MeshBasicMaterial({ map: makeSignTex('КУХНЯ', '#2b1610', '#ffd26a') }));
+  kSign.rotation.y = Math.PI / 2; kSign.position.set(-W / 2 + 0.03, 2.55, 6); levelGroup.add(kSign);
+
+  // Open LIVING ROOM alcove on right at z = -3 with Christmas Tree + glowing Star!
+  const treePos = { x: W / 2 - 0.55, y: 2.38, z: -3.0 };
+  const treeCone = new THREE.Mesh(new THREE.ConeGeometry(0.82, 2.2, 14), new THREE.MeshStandardMaterial({ color: 0x164a24, roughness: 0.8 }));
+  treeCone.position.set(treePos.x, 1.15, treePos.z); levelGroup.add(treeCone);
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: 0xfff58a }));
+  star.position.set(treePos.x, treePos.y, treePos.z); levelGroup.add(star);
+  const tLight = new THREE.PointLight(0xffe875, 1.2, 7.5); tLight.position.set(treePos.x - 0.2, 2.3, treePos.z); levelGroup.add(tLight);
+
+  // 13 Numbered Doors along corridor (doors 1..12 on left/right, door 13 at far end z = -D/2!)
+  const doors286 = [];
+  const dMat = new THREE.MeshStandardMaterial({ color: 0x4b3424, roughness: 0.65 });
+  for (let i = 1; i <= 12; i++) {
+    const side = (i % 2 === 1) ? -1 : 1;
+    const dz = 14 - Math.floor((i - 1) / 2) * 5.2;
+    const dm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.25, 1.05), dMat);
+    dm.position.set(side * (W / 2 - 0.06), 1.125, dz); levelGroup.add(dm);
+    const numSign = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.34), new THREE.MeshBasicMaterial({ map: makeSignTex(String(i), '#12161c', '#ffd45c') }));
+    numSign.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+    numSign.position.set(side * (W / 2 - 0.14), 1.85, dz); levelGroup.add(numSign);
+    doors286.push({ num: i, x: side * (W / 2 - 0.2), z: dz });
+  }
+  // Door 13 — THE EXIT at z = -D/2
+  const d13 = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.35, 0.16), new THREE.MeshStandardMaterial({ color: 0x3b4842, roughness: 0.5 }));
+  d13.position.set(0, 1.175, -D / 2 + 0.08); levelGroup.add(d13);
+  const s13 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), new THREE.MeshBasicMaterial({ map: makeSignTex('ДВЕРЬ 13', '#0d1f16', '#6dff9e') }));
+  s13.position.set(0, 2.55, -D / 2 + 0.1); levelGroup.add(s13);
+  doors286.push({ num: 13, x: 0, z: -D / 2 + 0.4 });
+
+  G.lvl = { type: 'apt286', doors286, treePos, starLook: 0, kitchenWarned: false };
+  setStep('НАЙДИТЕ ДВЕРЬ № 13', 'Идите по коридору: не садитесь за стол, держитесь подальше от ёлки и не смотрите на звезду!');
+  showSpeech('КВАРТИРА № 286', '«Коридор не кончается... Повар с кухни зовёт: Садитесь, ужин!»', 4);
+}
+
+function updateObj4Apt286(dt) {
+  const L = G.lvl;
+  // Rule 1: approaching kitchen table on left at z ~ 6
+  if (Math.abs(G.z - 6) < 2.2 && G.x < -0.95) {
+    violateRule('Правило 1', 'Не подходите к столу на кухне!');
+    G.x = 0.2;
+  }
+  // Rule 2: getting too close to Christmas tree at (x ~ +1.15, z = -3) OR looking at the star
+  const dTree = Math.hypot(G.x - L.treePos.x, G.z - L.treePos.z);
+  if (dTree < 1.55) {
+    violateRule('Правило 2', 'К ёлке нельзя подходить ближе 3 шагов! Держитесь левой стены.');
+    G.x = -0.8;
+  }
+  if (dTree < 6.5) {
+    const lx = -Math.sin(G.yaw) * Math.cos(G.pitch), ly = Math.sin(G.pitch), lz = -Math.cos(G.yaw) * Math.cos(G.pitch);
+    const tx = L.treePos.x - G.x, ty = L.treePos.y - G.y, tz = L.treePos.z - G.z;
+    const tl = Math.hypot(tx, ty, tz) || 1;
+    const dot = (lx * tx + ly * ty + lz * tz) / tl;
+    if (dot > 0.92) {
+      L.starLook += dt;
+      if (L.starLook > 0.7) {
+        violateRule('Правило 2', 'Не смотрите на звезду на верхушке ёлки!');
+        L.starLook = 0;
+      }
+    } else {
+      L.starLook = Math.max(0, L.starLook - dt * 2);
+    }
+  }
+
+  // Rule 3: interacting with doors 1..13
+  let nearDoor = null, bestD = 2.1;
+  for (const dr of L.doors286) {
+    const d = Math.hypot(G.x - dr.x, G.z - dr.z);
+    if (d < bestD) { bestD = d; nearDoor = dr; }
+  }
+  if (nearDoor) {
+    setActions([{
+      label: 'Открыть дверь № ' + nearDoor.num,
+      danger: nearDoor.num !== 13,
+      fn: () => {
+        if (nearDoor.num === 13) {
+          AudioEng.ok();
+          endObject(true, 'Тринадцатая дверь вывела вас на лестничную клетку! Объект № 286 пройден!');
+        } else {
+          violateRule('Правило 3', 'Дверь № ' + nearDoor.num + ' — ловушка! Выход — только дверь № 13!');
+        }
+      }
+    }]);
+  } else {
+    setActions([]);
+  }
+}
+
+// ---------------- OBJECT 5: ПОСЛЕДНЯЯ ЭЛЕКТРИЧКА (№ 0441 · КОНТРОЛЁР) ----------------
+function buildObj5Train() {
+  const W = 3.5, D = 24, H = 2.95;
+  G.bounds = { minX: -0.78, maxX: 0.78, minZ: -10.8, maxZ: 10.8 };
+  G.x = 0; G.y = 1.65; G.z = 7.5; G.yaw = 0; G.pitch = 0;
+
+  const flr = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.75 }));
+  flr.rotation.x = -Math.PI / 2; levelGroup.add(flr);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0x626c64, roughness: 0.8 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = H; levelGroup.add(ceil);
+
+  // Train walls with dark window cutouts
+  const wallM = new THREE.MeshStandardMaterial({ color: 0x4b5c52, roughness: 0.7 });
+  const lw = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wallM); lw.rotation.y = Math.PI / 2; lw.position.set(-W / 2, H / 2, 0); levelGroup.add(lw);
+  const rw = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wallM); rw.rotation.y = -Math.PI / 2; rw.position.set(W / 2, H / 2, 0); levelGroup.add(rw);
+  const frontW = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallM); frontW.position.set(0, H / 2, -D / 2); levelGroup.add(frontW);
+  const backW = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallM); backW.rotation.y = Math.PI; backW.position.set(0, H / 2, D / 2); levelGroup.add(backW);
+
+  // Dark night windows + wooden benches + silent newspaper passengers
+  const winM = new THREE.MeshBasicMaterial({ color: 0x05080f });
+  const benchM = new THREE.MeshStandardMaterial({ color: 0x7c4e2a, roughness: 0.65 });
+  const passM = new THREE.MeshStandardMaterial({ color: 0x233044, roughness: 0.8 });
+  const paperM = new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.9 });
+  for (let z = -8; z <= 8; z += 4) {
+    for (const s of [-1, 1]) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.05), winM);
+      win.rotation.y = s === -1 ? Math.PI / 2 : -Math.PI / 2;
+      win.position.set(s * (W / 2 - 0.02), 1.65, z); levelGroup.add(win);
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 1.6), benchM);
+      bench.position.set(s * 1.25, 0.28, z); levelGroup.add(bench);
+      // Silent passenger reading newspaper
+      if (Math.abs(z) === 4 || (z === 0 && s === 1)) {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.8, 10), passM);
+        body.position.set(s * 1.25, 0.92, z); levelGroup.add(body);
+        const pap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.58), paperM);
+        pap.position.set(s * 0.92, 1.18, z); levelGroup.add(pap);
+      }
+    }
+    // Overhead fluorescent strip
+    const tube = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.08, 2.2), new THREE.MeshBasicMaterial({ color: 0xe6f8ff }));
+    tube.position.set(0, H - 0.05, z); levelGroup.add(tube);
+    const pl = new THREE.PointLight(0xcfe8ff, 0.85, 10); pl.position.set(0, H - 0.3, z); levelGroup.add(pl);
+  }
+
+  // Front forbidden door: КАБИНА МАШИНИСТА (z = -D/2)
+  const cabDoor = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 0.14), new THREE.MeshStandardMaterial({ color: 0x3b4448 }));
+  cabDoor.position.set(0, 1.1, -D / 2 + 0.08); levelGroup.add(cabDoor);
+  const cabSign = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.42), new THREE.MeshBasicMaterial({ map: makeSignTex('КАБИНА МАШИНИСТА', '#240a0a', '#ff5252') }));
+  cabSign.position.set(0, 2.48, -D / 2 + 0.1); levelGroup.add(cabSign);
+
+  // Rear exit door: ТАМБУР ВЫХОДА (z = +D/2)
+  const exitDoor = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.2, 0.14), new THREE.MeshStandardMaterial({ color: 0x264d3b }));
+  exitDoor.position.set(0, 1.1, D / 2 - 0.08); levelGroup.add(exitDoor);
+  const exitSign = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.42), new THREE.MeshBasicMaterial({ map: makeSignTex('ВЫХОД · ТАМБУР', '#0c2418', '#6dff9e') }));
+  exitSign.rotation.y = Math.PI; exitSign.position.set(0, 2.48, D / 2 - 0.1); levelGroup.add(exitSign);
+
+  // Ticket on bench at (-1.0, z = 0)
+  const ticket = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.22), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+  ticket.position.set(-0.92, 0.58, 0); levelGroup.add(ticket);
+  const tPl = new THREE.PointLight(0xffd855, 1.0, 4.5); tPl.position.set(-0.85, 0.9, 0); levelGroup.add(tPl);
+
+  // Контролёр (Аномалия 441)
+  const kon = buildKontrolerModel();
+  kon.position.set(0, 0, -6.5);
+  levelGroup.add(kon);
+
+  G.lvl = {
+    type: 'train',
+    kon, kz: -6.5, ticket, tPl,
+    hasTicket: false, checked: false,
+    awake: 100, stationReady: false
+  };
+  setMeter(true, 'Бодрость', 100, '100%', 'linear-gradient(90deg,#38d980,#6ef2ff)');
+  setStep('ШАГ 1 / 3 · ВОЗЬМИТЕ БИЛЕТ', 'Подберите жёлтый билет на скамье в центре вагона [E]. Не засыпайте [F]!');
+  showSpeech('МАРШРУТ 441', '«Осторожно, двери закрываются. Не засыпайте — на конечной двери не откроются!»', 4);
+}
+
+function updateObj5Train(dt, t, movedDist) {
+  const L = G.lvl;
+  // Rule 1: Drowsiness slowly drops; moving or pressing F wakes you up
+  L.awake = Math.max(0, Math.min(100, L.awake - 5.2 * dt + (movedDist > 0.01 ? 10 * dt : 0)));
+  setMeter(true, 'Бодрость', L.awake, Math.round(L.awake) + '%',
+    L.awake < 35 ? 'linear-gradient(90deg,#ff3b3b,#ff9a3d)' : 'linear-gradient(90deg,#38d980,#6ef2ff)');
+  document.getElementById('sleepMask').style.opacity = String(Math.max(0, (35 - L.awake) / 42).toFixed(2));
+  if (L.awake <= 1) {
+    L.awake = 55;
+    violateRule('Правило 1', 'Вы начали засыпать! Двигайтесь или нажимайте [F] («Взбодриться»)!');
+  }
+
+  // Контролёр slowly walks toward player until ticket checked
+  if (!L.checked) {
+    const dz = G.z - L.kz;
+    if (Math.abs(dz) > 2.2) {
+      L.kz += Math.sign(dz) * 1.15 * dt;
+      L.kon.position.set(0, 0, L.kz);
+      L.kon.rotation.y = dz > 0 ? 0 : Math.PI;
+    }
+  }
+
+  const acts = [];
+  // Pick up ticket
+  if (!L.hasTicket && Math.hypot(G.x - L.ticket.position.x, G.z - L.ticket.position.z) < 2.2) {
+    acts.push({
+      label: 'Взять билет',
+      fn: () => {
+        L.hasTicket = true; L.ticket.visible = false; L.tPl.intensity = 0;
+        AudioEng.ok();
+        showSpeech('КОНТРОЛЁР (441)', '«Ваши билеты. Предъявите спокойно.»', 4);
+        setStep('ШАГ 2 / 3 · ПОКАЖИТЕ БИЛЕТ КОНТРОЛЁРУ', 'Подойдите к Контролёру в синей форме и покажите билет [E]!');
+      }
+    });
+  }
+  // Show ticket to Контролёр
+  if (!L.checked && Math.abs(G.z - L.kz) < 2.9) {
+    if (L.hasTicket) {
+      acts.push({
+        label: 'Спокойно показать билет Контролёру',
+        fn: () => {
+          L.checked = true; L.stationReady = true;
+          AudioEng.ok(); AudioEng.bell();
+          showSpeech('КОНТРОЛЁР (441)', '«Билет в порядке. Промежуточная станция — выходите в тамбур!»', 4.5);
+          setStep('ШАГ 3 / 3 · ВЫХОДИТЕ В ТАМБУР!', 'Бегите к зелёной двери «ВЫХОД · ТАМБУР» в хвосте вагона [E]!', true);
+        }
+      });
+    } else {
+      acts.push({
+        label: 'Сказать: «У меня нет билета»',
+        danger: true,
+        fn: () => violateRule('Правило 3', 'Сначала возьмите билет на скамье в центре вагона!')
+      });
+    }
+  }
+  // Rule 2: Forbidden Driver's Cab door at z < -9.5
+  if (G.z < -9.2) {
+    acts.push({
+      label: 'Открыть «КАБИНУ МАШИНИСТА»',
+      danger: true,
+      fn: () => violateRule('Правило 2', 'НИКОГДА не открывайте дверь кабины машиниста!')
+    });
+  }
+  // Exit vestibule door at z > 9.0
+  if (G.z > 8.8) {
+    acts.push({
+      label: L.stationReady ? 'Выйти на платформу (Эвакуация!)' : 'Двери заблокированы (предъявите билет)',
+      fn: () => {
+        if (L.stationReady) {
+          endObject(true, 'Вы не уснули, не трогали кабину машиниста, показали билет Контролёру и вышли до конечной! Объект № 0441 пройден!');
+        } else {
+          showToast('Сначала возьмите билет и покажите его Контролёру!');
+        }
+      }
+    });
+  }
+  setActions(acts);
+}
+
+// ---------------- OBJECT 6: КОТ БАЮН · ТРАССА 74 КМ (№ 0612) ----------------
+function buildObj6Bayun() {
+  G.bounds = { minX: -4.2, maxX: 4.2, minZ: -12, maxZ: 12 };
+  G.x = 0; G.y = 1.65; G.z = 8.5; G.yaw = 0; G.pitch = 0;
+  scene.fog = new THREE.FogExp2(0x060b14, 0.032);
+
+  // Snowy night highway
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(11, 120), new THREE.MeshStandardMaterial({ color: 0x2a313b, roughness: 0.85 }));
+  road.rotation.x = -Math.PI / 2; levelGroup.add(road);
+  const snowL = new THREE.Mesh(new THREE.PlaneGeometry(24, 120), new THREE.MeshStandardMaterial({ color: 0x9aa8b8, roughness: 0.95 }));
+  snowL.rotation.x = -Math.PI / 2; snowL.position.set(-17.5, 0.02, 0); levelGroup.add(snowL);
+  const snowR = snowL.clone(); snowR.position.x = 17.5; levelGroup.add(snowR);
+
+  // Roadside posts & snowdrifts (scrolling when driving!)
+  const scrollers = [];
+  const postM = new THREE.MeshStandardMaterial({ color: 0xdce4ec });
+  const pineM = new THREE.MeshStandardMaterial({ color: 0x102119 });
+  for (let z = -55; z <= 45; z += 8) {
+    for (const s of [-1, 1]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.9, 0.16), postM);
+      p.position.set(s * 5.6, 0.45, z); levelGroup.add(p); scrollers.push(p);
+      const tr = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4.8, 8), pineM);
+      tr.position.set(s * (8.5 + Math.random() * 4), 2.4, z + 2); levelGroup.add(tr); scrollers.push(tr);
+    }
+  }
+
+  // SIAS Evacuation Car ahead at z = 3.2
+  const car = new THREE.Group(); car.position.set(0, 0, 3.2);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.9, 4.1), new THREE.MeshStandardMaterial({ color: 0x26384d, roughness: 0.45, metalness: 0.4 }));
+  body.position.y = 0.72; car.add(body);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.72, 2.1), new THREE.MeshStandardMaterial({ color: 0x1b2736, roughness: 0.35 }));
+  cabin.position.set(0, 1.48, 0.1); car.add(cabin);
+  const hl = new THREE.SpotLight(0xfff5d6, 2.6, 36, Math.PI / 3.4, 0.5);
+  hl.position.set(0, 0.9, -2.0);
+  const hlt = new THREE.Object3D(); hlt.position.set(0, 0.2, -16);
+  car.add(hl); car.add(hlt); hl.target = hlt;
+  levelGroup.add(car);
+
+  // Glowing yellow "kittens" decoy on road left (Rule 1: don't touch!)
+  const kitGrp = new THREE.Group(); kitGrp.position.set(-2.4, 0.25, 5.2);
+  const kEye = new THREE.MeshBasicMaterial({ color: 0xffe44d });
+  for (const ox of [-0.3, 0.3]) {
+    const k = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshStandardMaterial({ color: 0x0b0c10 }));
+    k.position.x = ox; kitGrp.add(k);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), kEye);
+    e.position.set(ox, 0.04, 0.17); kitGrp.add(e);
+  }
+  levelGroup.add(kitGrp);
+
+  // Giant Кот Баюн stalking from behind
+  const bayun = buildBayunModel();
+  bayun.position.set(0, 0, -24);
+  levelGroup.add(bayun);
+
+  // Rear seat eyes (appear at 500m!)
+  const rearEyes = new THREE.Group();
+  for (const sx of [-0.14, 0.14]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), kEye);
+    e.position.set(sx, 0.15, -1.25); rearEyes.add(e);
+  }
+  rearEyes.visible = false;
+  camera.add(rearEyes);
+
+  G.lvl = {
+    type: 'bayun',
+    car, kitGrp, bayun, scrollers, rearEyes,
+    inCar: false,
+    speedKmh: 0,
+    distM: 0,
+    slowTimer: 0,
+    rearTriggered: false,
+    rearCleared: false
+  };
+  setMeter(true, 'Скорость', 0, '0 км/ч', 'linear-gradient(90deg,#ff3b3b,#ffd45c)');
+  setStep('ШАГ 1 / 3 · САДИТЕСЬ В МАШИНУ СИАС!', 'Не трогайте «котят» слева — бегите к машине и садитесь [E]!');
+  showSpeech('ТРАССА 74 КМ', '«Смотри, на дороге котята... Нет, это приманка Кота Баюна! В машину!»', 4);
+}
+
+function updateObj6Bayun(dt, t) {
+  const L = G.lvl;
+  if (!L.inCar) {
+    // Rule 1: don't approach kittens!
+    if (Math.hypot(G.x - L.kitGrp.position.x, G.z - L.kitGrp.position.z) < 1.65) {
+      violateRule('Правило 1', 'Не подходите к «котятам» — это приманка Кота Баюна!');
+      G.x = 1.0;
+    }
+    if (Math.hypot(G.x - L.car.position.x, G.z - L.car.position.z) < 3.4) {
+      setActions([{
+        label: 'Сесть в машину СИАС и завести мотор!',
+        fn: () => {
+          L.inCar = true;
+          L.kitGrp.visible = false;
+          L.car.visible = false; // switch to driver POV
+          G.x = 0; G.z = 0; G.yaw = 0; G.pitch = -0.04;
+          AudioEng.ok();
+          setActions([]);
+          setStep('ШАГ 2 / 3 · ЖМИ ГАЗ > 70 КМ/Ч!', 'Удерживайте W (или джойстик вверх), чтобы держать скорость выше 70 км/ч! (0 / 800 м)');
+          showSpeech('АГЕНТ ПАХОМОВ', '«Жми газ! Быстрее семидесяти, иначе он догонит!»', 3.5);
+        }
+      }]);
+    } else {
+      setActions([]);
+    }
+    return;
+  }
+
+  // Driving POV!
+  const gas = keys['KeyW'] || keys['ArrowUp'] || mobJoy.y < -0.15;
+  const brake = keys['KeyS'] || keys['ArrowDown'] || mobJoy.y > 0.25;
+  const steerL = keys['KeyA'] || keys['ArrowLeft'] || mobJoy.x < -0.2;
+  const steerR = keys['KeyD'] || keys['ArrowRight'] || mobJoy.x > 0.2;
+
+  if (gas) L.speedKmh = Math.min(105, L.speedKmh + 44 * dt);
+  else if (brake) L.speedKmh = Math.max(0, L.speedKmh - 55 * dt);
+  else L.speedKmh = Math.max(0, L.speedKmh - 16 * dt);
+
+  if (steerL) G.x = Math.max(-3.2, G.x - 4.5 * dt);
+  if (steerR) G.x = Math.min(3.2, G.x + 4.5 * dt);
+  G.z = 0;
+
+  const mps = L.speedKmh / 3.6;
+  L.distM += mps * dt;
+  L.scrollers.forEach(s => {
+    s.position.z += mps * dt;
+    if (s.position.z > 25) s.position.z -= 100;
+  });
+
+  // Bayun silhouette visible ahead/side in mist if speed < 70!
+  const fastEnough = L.speedKmh >= 70;
+  L.bayun.position.set(Math.sin(t * 2.2) * 2.2, 0, fastEnough ? -28 : -7.5);
+
+  setMeter(true, 'Скорость', L.speedKmh, Math.round(L.speedKmh) + ' км/ч',
+    fastEnough ? 'linear-gradient(90deg,#38d980,#6ef2ff)' : 'linear-gradient(90deg,#ff3b3b,#ffd45c)');
+
+  // Rule 2: After initial 2.5s acceleration grace, must stay >= 70 km/h!
+  if (L.distM > 45 && !fastEnough) {
+    L.slowTimer += dt;
+    if (L.slowTimer > 2.2) {
+      violateRule('Правило 2', 'Езжайте БЫСТРЕЕ 70 км/ч (держите W / Газ), Кот Баюн догоняет!');
+      L.slowTimer = 0;
+    }
+  } else {
+    L.slowTimer = Math.max(0, L.slowTimer - dt * 2);
+  }
+
+  // Rule 3: At 450m, rear-seat eyes appear!
+  if (L.distM >= 450 && !L.rearTriggered) {
+    L.rearTriggered = true;
+    L.rearEyes.visible = true;
+    AudioEng.warn();
+    showSpeech('ЗАДНЕЕ СИДЕНЬЕ!', '«Оторвались? Проверьте ЗАДНЕЕ СИДЕНЬЕ! Там горят глаза!»', 5);
+    setStep('ШАГ 3 / 3 · ПРОВЕРЬТЕ ЗАДНЕЕ СИДЕНЬЕ!', 'Нажмите [E] («Осветить заднее сиденье»), не сбавляя скорость >70 км/ч!');
+  }
+  if (L.rearTriggered && !L.rearCleared) {
+    setActions([{
+      label: '🔦 Осветить заднее сиденье (спугнуть глаза)',
+      fn: () => {
+        L.rearCleared = true;
+        L.rearEyes.visible = false;
+        AudioEng.ok();
+        setActions([]);
+        showToast('Глаза исчезли! Доезжайте до поста СИАС!');
+        setStep('ФИНИШНАЯ ПРЯМАЯ!', 'Держите скорость выше 70 км/ч до поста СИАС (800 м)!', true);
+      }
+    }]);
+  } else if (!L.rearTriggered) {
+    setStep('ШАГ 2 / 3 · ЖМИ ГАЗ > 70 КМ/Ч!', 'Дистанция до поста СИАС: ' + Math.min(800, Math.round(L.distM)) + ' / 800 м');
+  }
+
+  // Win at 800m (must have cleared rear seat!)
+  if (L.distM >= 800) {
+    if (!L.rearCleared) {
+      L.distM = 720;
+      violateRule('Правило 3', 'Вы не проверили заднее сиденье! Нажмите [E] («Осветить заднее сиденье»)!');
+    } else {
+      camera.remove(L.rearEyes);
+      endObject(true, 'Вы держали скорость выше 70 км/ч и вовремя проверили заднее сиденье! Объект № 0612 пройден!');
+    }
+  }
+}
+
+// =========================================================================
+// 9. UI FLOW (LEVEL SELECT / BRIEFING / PAUSE / END)
+// =========================================================================
+function renderLevelGrid() {
+  const grid = document.getElementById('levelsGrid');
+  grid.innerHTML = '';
+  let cleared = 0;
+  OBJECTS.forEach((o, i) => {
+    const best = saveData.completed[o.id];
+    const isDone = best != null;
+    if (isDone) cleared++;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'lvl-card' + (isDone ? ' done' : '');
+    card.innerHTML =
+      '<div class="lvl-top"><span class="lvl-num">' + o.num + '</span>' +
+      (isDone ? '<span class="lvl-done">✓ ПРОЙДЕНО (' + fmtTime(best) + ')</span>' : '') + '</div>' +
+      '<div class="lvl-title">' + o.title + '</div>' +
+      '<div class="lvl-anom">' + o.anom + '</div>' +
+      '<div class="lvl-desc">' + o.shortDesc + '</div>' +
+      '<div class="lvl-foot"><span>3 правила выживания</span><span class="lvl-go">Выбрать →</span></div>';
+    card.onclick = () => openBriefing(i);
+    grid.appendChild(card);
+  });
+  document.getElementById('clearedSummary').textContent = 'Пройдено: ' + cleared + ' / ' + OBJECTS.length;
+}
+renderLevelGrid();
+
+function openBriefing(idx) {
+  G.objIdx = idx;
+  G.mode = 'brief';
+  const o = OBJECTS[idx];
+  document.getElementById('briefNum').textContent = o.num;
+  document.getElementById('briefTitle').textContent = o.title;
+  document.getElementById('briefAnom').textContent = o.anom;
+  document.getElementById('briefDesc').textContent = o.desc;
+  const br = document.getElementById('briefRules');
+  br.innerHTML = '';
+  o.rules.forEach(r => {
+    const d = document.createElement('div'); d.className = 'brief-rule';
+    d.innerHTML = '<b>' + r.h + '</b>' + r.t;
+    br.appendChild(d);
+  });
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('briefScreen').classList.remove('hidden');
+  setPillVisible(true);
+}
+
+function startObject(idx) {
+  AudioEng.init();
+  G.objIdx = idx;
+  const o = OBJECTS[idx];
+  buildObjectLevel(idx);
+  G.mode = 'playing';
+
+  document.getElementById('hudObjName').textContent = o.num + ' · ' + o.title.toUpperCase();
+  const rfl = document.getElementById('rulesFloatList');
+  rfl.innerHTML = '';
+  o.rules.forEach(r => {
+    const li = document.createElement('li');
+    li.innerHTML = '<b>' + r.h + ':</b> ' + r.t;
+    rfl.appendChild(li);
+  });
+  document.getElementById('rulesFloat').classList.remove('open');
+
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('briefScreen').classList.add('hidden');
+  document.getElementById('pauseScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('hud').style.display = 'block';
+  isMobile = ('ontouchstart' in window) || window.innerWidth <= 860;
+  document.getElementById('mobileControls').style.display = isMobile ? 'block' : 'none';
+  setPillVisible(false);
+  if (!isMobile && canvas.requestPointerLock) {
+    try { canvas.requestPointerLock(); } catch (_) {}
+  }
+}
+
+function pauseGame() {
+  if (G.mode !== 'playing') return;
+  G.mode = 'paused';
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('pauseScreen').classList.remove('hidden');
+  setPillVisible(true);
+}
+
+function resumeGame() {
+  if (G.mode !== 'paused') return;
+  G.mode = 'playing';
+  document.getElementById('pauseScreen').classList.add('hidden');
+  setPillVisible(false);
+  if (!isMobile && canvas.requestPointerLock) {
+    try { canvas.requestPointerLock(); } catch (_) {}
+  }
+}
+
+function toMenu() {
+  if (G.lvl && G.lvl.rearEyes) camera.remove(G.lvl.rearEyes);
+  G.mode = 'menu';
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('mobileControls').style.display = 'none';
+  document.getElementById('briefScreen').classList.add('hidden');
+  document.getElementById('pauseScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
+  setPillVisible(true);
+  renderLevelGrid();
+}
+
+function endObject(won, msg) {
+  if (G.lvl && G.lvl.rearEyes) camera.remove(G.lvl.rearEyes);
+  G.mode = 'end';
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('mobileControls').style.display = 'none';
+  setPillVisible(true);
+
+  const o = OBJECTS[G.objIdx];
+  const badge = document.getElementById('endBadge');
+  const title = document.getElementById('endTitle');
+  const nextBtn = document.getElementById('btnNextObj');
+  if (won) {
+    AudioEng.win();
+    const sec = Math.floor(G.elapsed);
+    const prev = saveData.completed[o.id];
+    if (prev == null || sec < prev) saveData.completed[o.id] = sec;
+    persistSave();
+    badge.textContent = 'ОБЪЕКТ ПРОЙДЕН ✓'; badge.style.color = '#6dff9e';
+    title.textContent = o.title + ' — ПРОЙДЕН!';
+    nextBtn.style.display = (G.objIdx < OBJECTS.length - 1) ? 'inline-flex' : 'none';
+  } else {
+    AudioEng.warn();
+    badge.textContent = 'ПРОТОКОЛ НАРУШЕН'; badge.style.color = '#ff6b6b';
+    title.textContent = 'ВЫ НЕ СПАСЛИСЬ';
+    nextBtn.style.display = 'none';
+  }
+  document.getElementById('mgpSiEndWrap').style.display = won ? 'none' : 'inline';
+  document.getElementById('endDesc').textContent = msg;
+  document.getElementById('endTime').textContent = fmtTime(G.elapsed);
+  document.getElementById('endHp').textContent = Math.max(0, Math.round(G.hp));
+  document.getElementById('endScreen').classList.remove('hidden');
+}
+
+function toggleRulesFloat() {
+  document.getElementById('rulesFloat').classList.toggle('open');
+}
+function toggleFlashlight() {
+  if (G.lvl && G.lvl.type === 'train') {
+    G.lvl.awake = Math.min(100, G.lvl.awake + 28);
+    AudioEng.ok();
+    showToast('Вы взбодрились (+28% бодрости)');
+    return;
+  }
+  G.flashOn = !G.flashOn;
+  flashLight.intensity = G.flashOn ? 2.4 : 0;
+  AudioEng.click();
+  document.getElementById('mFlash').classList.toggle('on', G.flashOn);
+}
+
+// Buttons
+document.getElementById('btnBriefBack').onclick = toMenu;
+document.getElementById('btnBriefBack2').onclick = toMenu;
+document.getElementById('btnEnterObject').onclick = () => startObject(G.objIdx);
+document.getElementById('btnResume').onclick = resumeGame;
+document.getElementById('btnRestart').onclick = () => startObject(G.objIdx);
+document.getElementById('btnMenuPause').onclick = toMenu;
+document.getElementById('btnRetry').onclick = () => startObject(G.objIdx);
+document.getElementById('btnEndMenu').onclick = toMenu;
+document.getElementById('btnNextObj').onclick = () => openBriefing(G.objIdx + 1);
+document.getElementById('btnRulesHud').onclick = toggleRulesFloat;
+document.getElementById('btnPauseHud').onclick = pauseGame;
+document.getElementById('btnMuteHud').onclick = () => AudioEng.toggleMute();
+
+// Keyboard & Mouse
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (G.mode === 'playing') {
+    if (e.code === 'KeyE') triggerPrimaryAction();
+    else if (e.code === 'KeyF') toggleFlashlight();
+    else if (e.code === 'Tab') { e.preventDefault(); toggleRulesFloat(); }
+    else if (e.code === 'Escape' || e.code === 'KeyP') pauseGame();
+  } else if (G.mode === 'paused' && (e.code === 'Escape' || e.code === 'KeyP')) {
+    resumeGame();
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+canvas.addEventListener('mousedown', e => {
+  if (G.mode !== 'playing') return;
+  if (!isMobile && document.pointerLockElement !== canvas) {
+    try { canvas.requestPointerLock(); } catch (_) {}
+  } else if (e.button === 0) {
+    triggerPrimaryAction();
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (G.mode !== 'playing') return;
+  if (document.pointerLockElement === canvas) {
+    G.yaw -= e.movementX * 0.0022;
+    G.pitch = Math.max(-1.05, Math.min(1.05, G.pitch - e.movementY * 0.0022));
+  }
+});
+
+// Mobile touch controls
+const joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
+joyBase.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; mobJoy.id = t.identifier; updJoy(t); }, { passive: false });
+joyBase.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === mobJoy.id) updJoy(t); }, { passive: false });
+const endJ = e => { for (const t of e.changedTouches) if (t.identifier === mobJoy.id) { mobJoy.id = null; mobJoy.x = 0; mobJoy.y = 0; joyKnob.style.transform = 'translate(0,0)'; } };
+joyBase.addEventListener('touchend', endJ); joyBase.addEventListener('touchcancel', endJ);
+function updJoy(t) {
+  const r = joyBase.getBoundingClientRect();
+  let dx = (t.clientX - (r.left + r.width / 2)) / 40, dy = (t.clientY - (r.top + r.height / 2)) / 40;
+  const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+  mobJoy.x = dx; mobJoy.y = dy;
+  joyKnob.style.transform = 'translate(' + (dx * 36) + 'px,' + (dy * 36) + 'px)';
+}
+canvas.addEventListener('touchstart', e => {
+  if (G.mode !== 'playing') return;
+  for (const t of e.changedTouches) if (lookTouch.id === null && t.clientX > window.innerWidth * 0.35) {
+    lookTouch.id = t.identifier; lookTouch.x = t.clientX; lookTouch.y = t.clientY;
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  if (G.mode !== 'playing') return;
+  for (const t of e.changedTouches) if (t.identifier === lookTouch.id) {
+    const dx = t.clientX - lookTouch.x, dy = t.clientY - lookTouch.y;
+    lookTouch.x = t.clientX; lookTouch.y = t.clientY;
+    G.yaw -= dx * 0.0055;
+    G.pitch = Math.max(-1.0, Math.min(1.0, G.pitch - dy * 0.0045));
+  }
+}, { passive: true });
+const endL = e => { for (const t of e.changedTouches) if (t.identifier === lookTouch.id) lookTouch.id = null; };
+canvas.addEventListener('touchend', endL); canvas.addEventListener('touchcancel', endL);
+
+document.getElementById('mAct').addEventListener('touchstart', e => { e.preventDefault(); triggerPrimaryAction(); }, { passive: false });
+document.getElementById('mFlash').addEventListener('touchstart', e => { e.preventDefault(); toggleFlashlight(); }, { passive: false });
+document.getElementById('mRules').addEventListener('touchstart', e => { e.preventDefault(); toggleRulesFloat(); }, { passive: false });
+const mSh = document.getElementById('mShift');
+mSh.addEventListener('touchstart', e => { e.preventDefault(); mobShift = true; mSh.classList.add('on'); }, { passive: false });
+mSh.addEventListener('touchend', () => { mobShift = false; mSh.classList.remove('on'); });
+mSh.addEventListener('touchcancel', () => { mobShift = false; mSh.classList.remove('on'); });
+
+// =========================================================================
+// 10. MAIN LOOP
+// =========================================================================
+let lastT = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  const t = now * 0.001;
+
+  if (G.mode !== 'playing') {
+    renderer.render(scene, camera);
+    return;
+  }
+
+  G.elapsed += dt;
+  if (G.invuln > 0) G.invuln = Math.max(0, G.invuln - dt);
+  if (G.ruleAlertTimer > 0) {
+    G.ruleAlertTimer -= dt;
+    if (G.ruleAlertTimer <= 0) document.getElementById('ruleAlert').style.display = 'none';
+  }
+  if (G.speechTimer > 0) {
+    G.speechTimer -= dt;
+    if (G.speechTimer <= 0) document.getElementById('speechBox').style.display = 'none';
+  }
+
+  // Standard walking movement (skipped when driving car in Object 6)
+  let movedDist = 0;
+  const shiftHeld = !!(keys['ShiftLeft'] || keys['ShiftRight'] || mobShift);
+  if (!(G.lvl && G.lvl.type === 'bayun' && G.lvl.inCar)) {
+    let fwd = 0, str = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
+    if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) str -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) str += 1;
+    if (Math.abs(mobJoy.y) > 0.08) fwd -= mobJoy.y;
+    if (Math.abs(mobJoy.x) > 0.08) str += mobJoy.x;
+    const len = Math.hypot(fwd, str);
+    if (len > 1) { fwd /= len; str /= len; }
+
+    const isQuietLevel = G.lvl && G.lvl.type === 'box7';
+    const spd = isQuietLevel ? (shiftHeld ? 2.1 : 4.2) : (shiftHeld ? 5.2 : 3.5);
+    const sinY = Math.sin(G.yaw), cosY = Math.cos(G.yaw);
+    const nx = Math.max(G.bounds.minX, Math.min(G.bounds.maxX, G.x + (-sinY * fwd + cosY * str) * spd * dt));
+    const nz = Math.max(G.bounds.minZ, Math.min(G.bounds.maxZ, G.z + (-cosY * fwd - sinY * str) * spd * dt));
+    movedDist = Math.hypot(nx - G.x, nz - G.z);
+    G.x = nx; G.z = nz;
+    if (movedDist > 0.002) {
+      G.bob += dt * 9;
+      G.stepAcc += dt * (isQuietLevel && shiftHeld ? 1.3 : 2.0);
+      if (G.stepAcc >= 1) { G.stepAcc = 0; AudioEng.step(isQuietLevel && shiftHeld); }
+    }
+  }
+
+  camera.position.set(G.x, G.y + Math.sin(G.bob) * 0.04, G.z);
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = G.yaw;
+  camera.rotation.x = G.pitch;
+
+  // Per-Object rule & world update
+  if (G.lvl) {
+    if (G.lvl.type === 'barber') updateObj1Barber(dt, t);
+    else if (G.lvl.type === 'lift') updateObj2Lift(dt, t);
+    else if (G.lvl.type === 'box7') updateObj3Box7(dt, t, movedDist, shiftHeld);
+    else if (G.lvl.type === 'apt286') updateObj4Apt286(dt);
+    else if (G.lvl.type === 'train') updateObj5Train(dt, t, movedDist);
+    else if (G.lvl.type === 'bayun') updateObj6Bayun(dt, t);
+  }
+
+  // Update HUD
+  document.getElementById('hudTime').textContent = fmtTime(G.elapsed);
+  document.getElementById('hpFill').style.width = G.hp + '%';
+  document.getElementById('hpVal').textContent = Math.round(G.hp) + (siShield > 0 ? ' 🛡' : '');
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---- платный набор «Бронежилет агента (+100 HP + 1 щит) — 50 ₽» (MarkGamePay, для создателя — 0 ₽) ----
+function siApplyPack() {
+  const wasPaused = G.mode === 'paused', wasEnd = G.mode === 'end';
+  if (wasEnd) {
+    // продолжить текущий объект
+    document.getElementById('endScreen').classList.add('hidden');
+    G.mode = 'playing';
+    document.getElementById('hud').style.display = 'block';
+    document.getElementById('mobileControls').style.display = isMobile ? 'block' : 'none';
+    setPillVisible(false);
+  } else if (wasPaused) {
+    resumeGame();
+  }
+  G.hp = 100; siShield = 1; G.invuln = Math.max(G.invuln, 2.5);
+  if (G.mode === 'playing' && !isMobile && canvas.requestPointerLock && wasEnd) { try { canvas.requestPointerLock(); } catch (_) {} }
+  showToast('💎 Бронежилет агента: 100 HP и 1 щит от нарушения правила');
+}
+function siBuy() {
+  window.MarkGamePay.open({
+    title: 'Бронежилет агента (+100 HP + 1 щит) — 50 ₽',
+    description: 'Восстанавливает <b>100 HP</b> и даёт <b>1 щит</b>: следующее нарушение правила будет поглощено без потери здоровья. На экране провала текущий объект <b>продолжится</b> со 100 HP и щитом.',
+    price: 50,
+    onGrant: siApplyPack
+  });
+}
+['mgpSiHud', 'mgpSiPause', 'mgpSiEnd'].forEach(id => { const b = document.getElementById(id); b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('click', e => { e.stopPropagation(); siBuy(); }); });
+
+// QA helper
+window.__SIAS_V2__ = {
+  getState: () => ({ mode: G.mode, objIdx: G.objIdx, hp: G.hp, shield: siShield, x: G.x, z: G.z, actions: G.actions.map(a => a.label) }),
+  openBriefing,
+  startObject,
+  violate: (n) => { for (let i = 0; i < (n || 1); i++) { G.invuln = 0; violateRule('ТЕСТ', 'проверка'); } }
+};
+
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

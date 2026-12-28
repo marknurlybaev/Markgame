@@ -4,10 +4,12 @@
 <link rel="icon" href="data:,"><link rel="stylesheet" href="../common.css"><style>#tr{right:12px}#tr button{width:110px;border-radius:16px;font-size:16px}</style></head><body>
 <div class="topbar"><a class="back" href="../index.html">← Назад</a><div class="gtitle">Драг 402</div><div class="hint"><kbd>Пробел</kbd>/<kbd>↑</kbd> — старт и передача · <kbd>N</kbd> — нитро · <kbd>M</kbd> звук</div></div>
 <div class="stage"><canvas id="c" class="game" width="1100" height="620"></canvas>
-<div class="overlay" id="menu"><h1>Драг 402</h1><p>Заезд на 402 метра по прямой! Жди <b style="color:#3f6">зелёный</b> свет и жми <kbd>Пробел</kbd> — рано нажмёшь, будет фальстарт. Переключай передачи (<kbd>Пробел</kbd>), когда стрелка тахометра в <b style="color:#3f6">зелёной зоне</b> — получишь «ИДЕАЛЬНО!». Нитро <kbd>N</kbd> — один раз за заезд. Побеждай соперников одного за другим!</p><button class="btn" id="start">На старт!</button></div>
-<div class="overlay hidden" id="over"><h1 id="otitle"></h1><p id="res"></p><div style="display:flex;gap:12px"><button class="btn" id="next">Дальше</button><button class="btn pink" id="retry">Ещё раз</button></div></div></div>
+<div class="overlay" id="menu"><h1>Драг 402</h1><p>Заезд на 402 метра по прямой! Жди <b style="color:#3f6">зелёный</b> свет и жми <kbd>Пробел</kbd> — рано нажмёшь, будет фальстарт. Переключай передачи (<kbd>Пробел</kbd>), когда стрелка тахометра в <b style="color:#3f6">зелёной зоне</b> — получишь «ИДЕАЛЬНО!». Нитро <kbd>N</kbd> — один раз за заезд. Побеждай соперников одного за другим!</p><button class="btn" id="start">На старт!</button><div><button type="button" class="mgp-btn" id="mgpDrMenu" data-paid="💎 Макс-тюнинг и нитро-пакет — 50 ₽" data-free="👑 Макс-тюнинг и нитро-пакет (0 ₽)">💎 Макс-тюнинг и нитро-пакет — 50 ₽</button></div></div>
+<div class="overlay hidden" id="over"><h1 id="otitle"></h1><p id="res"></p><div style="display:flex;gap:12px"><button class="btn" id="next">Дальше</button><button class="btn pink" id="retry">Ещё раз</button></div><div><button type="button" class="mgp-btn" id="mgpDrOver" data-paid="💎 Макс-тюнинг и нитро-пакет — 50 ₽" data-free="👑 Макс-тюнинг и нитро-пакет (0 ₽)">💎 Макс-тюнинг и нитро-пакет — 50 ₽</button></div></div></div>
 <div class="touch" id="tr"><button id="tN">НИТРО</button><button id="tG">ГАЗ / ПЕРЕДАЧА</button></div>
 <script src="../common.js"></script>
+<script src="../js/markgame-account.js"></script>
+<script src="../js/markgame-pay.js"></script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=1100,H=620,PX=18,FIN=402;
 const G=[0,7.5,11.5,15.5,19.5,23.5,27.5],A=[0,32,25,19.5,15.5,12,9.5],RED=8500;
@@ -15,8 +17,9 @@ const RIVALS=[['Турбо Тимур','#4caf50'],['Ночной Волк','#9e9
 let lvl=+localStorage.getItem('mg_drag_lvl')||1,state='menu',P,O,phase,t,lightT,greenAt,msg,parts,engine,cityS=[];
 for(let i=0;i<80;i++)cityS.push({w:30+Math.random()*60,h:40+Math.random()*160,win:Math.random()});
 function car(color,name,perf,ai){return{x:0,v:0,rpm:1000,gear:1,color,name,perf,ai,shiftT:0,nitro:1,nitroT:0,fin:null,react:null,top:0,launched:false,shiftAt:7000+Math.random()*1000}}
+let drPack=false;
 function startRace(){SFX.unlock();const r=RIVALS[(lvl-1)%RIVALS.length];
- P=car('#ffd400','Марк',1+(lvl-1)*.025,false);O=car(r[1],r[0]+(lvl>RIVALS.length?' '+(Math.floor((lvl-1)/RIVALS.length)+1):''),.9+lvl*.032,true);
+ P=car('#ffd400','Марк',(1+(lvl-1)*.025)*(drPack?1.25:1),false);if(drPack)P.nitro=3;O=car(r[1],r[0]+(lvl>RIVALS.length?' '+(Math.floor((lvl-1)/RIVALS.length)+1):''),.9+lvl*.032,true);
  O.react=Math.max(.13,.45-lvl*.04)+Math.random()*.15;O.shiftAt=Math.min(8150,6900+lvl*170)+Math.random()*250;
  phase='lights';t=0;greenAt=3+.5+Math.random()*1.2;msg=null;parts=[];state='play';
  document.getElementById('menu').classList.add('hidden');document.getElementById('over').classList.add('hidden');startEngine()}
@@ -33,7 +36,7 @@ function shift(c){if(c.gear>=6||c.shiftT>0)return;const r=c.rpm;let q;
  if(r>=7600&&r<=8450){q='perfect';c.v*=1.025}else if(r>=6800)q='good';else q='early';
  c.gear++;c.shiftT=q==='perfect'?.06:q==='good'?.15:.25;c.rpm=Math.max(1500,c.v/G[c.gear]*1000);
  if(!c.ai){say(q==='perfect'?'ИДЕАЛЬНО!':q==='good'?'Хорошо':'Рано!',q==='perfect'?'#0f8':q==='good'?'#ff0':'#f84');SFX.tone(q==='perfect'?1200:700,.06,'square',.06);if(q==='perfect')for(let i=0;i<15;i++)parts.push({x:300,y:470,vx:-Math.random()*300,vy:(Math.random()-.5)*120,t:.4,c:'#0f8'})}}
-function nitro(c){if(c.nitro&&c.launched&&!c.fin&&phase==='race'){c.nitro=0;c.nitroT=2.5;if(!c.ai){say('НИТРО!','#0ff');SFX.tone(300,.5,'sine',.1,900)}}}
+function nitro(c){if(c.nitro>0&&c.launched&&!c.fin&&phase==='race'){c.nitro--;c.nitroT=2.5;if(!c.ai){say('НИТРО!','#0ff');SFX.tone(300,.5,'sine',.1,900)}}}
 addEventListener('keydown',e=>{if(e.repeat)return;if(['Space','ArrowUp'].includes(e.code)){e.preventDefault();press()}if(e.code==='KeyN')nitro(P);if(e.code==='KeyM')SFX.toggle();
  if(e.code==='Enter'&&state!=='play')(state==='win'?next():startRace())});
 document.getElementById('tG').addEventListener('pointerdown',e=>{e.preventDefault();press()});document.getElementById('tN').addEventListener('pointerdown',e=>{e.preventDefault();nitro(P)});
@@ -95,7 +98,7 @@ function draw(){const cam=(P?P.x:0)*PX-250;
    ctx.fillStyle=on?col:'#222';ctx.shadowColor=col;ctx.shadowBlur=on?25:0;ctx.beginPath();ctx.arc(W/2,85+i*48,18,0,7);ctx.fill();ctx.shadowBlur=0}}
   // прогресс
   for(const[c,y,col]of[[P,14,'#ff0'],[O,32,O.color]]){ctx.fillStyle='#222';ctx.fillRect(20,y,300,10);ctx.fillStyle=col;ctx.fillRect(20,y,300*Math.min(1,c.x/FIN),10);ctx.fillStyle='#fff';ctx.font='11px sans-serif';ctx.textAlign='left';ctx.fillText(c===P?'Ты':c.name,328,y+9)}
-  ctx.fillStyle='#fff';ctx.font='bold 16px monospace';ctx.textAlign='left';ctx.fillText('Уровень '+lvl+' · Тюнинг +'+((lvl-1)*2.5).toFixed(1)+'%  ⏱ '+(phase==='lights'?'0.000':((P.fin!==null?P.fin:t-greenAt)).toFixed(3)),20,66);
+  ctx.fillStyle='#fff';ctx.font='bold 16px monospace';ctx.textAlign='left';ctx.fillText('Уровень '+lvl+(drPack?' · 💎 МАКС-ТЮНИНГ':'')+' · Тюнинг +'+(((1+(lvl-1)*.025)*(drPack?1.25:1)-1)*100).toFixed(1)+'%  ⏱ '+(phase==='lights'?'0.000':((P.fin!==null?P.fin:t-greenAt)).toFixed(3)),20,66);
   drawTach();
   if(msg&&msg.t>0){ctx.globalAlpha=Math.min(1,msg.t*2);ctx.fillStyle=msg.color;ctx.font='bold 46px sans-serif';ctx.textAlign='center';ctx.shadowColor=msg.color;ctx.shadowBlur=20;ctx.fillText(msg.text,W/2,320);ctx.shadowBlur=0;ctx.globalAlpha=1}}}
 function drawTach(){const cx=W-140,cy=H-150,r=86;ctx.fillStyle='rgba(5,5,20,.88)';ctx.beginPath();ctx.arc(cx,cy,r+14,0,7);ctx.fill();
@@ -105,7 +108,16 @@ function drawTach(){const cx=W-140,cy=H-150,r=86;ctx.fillStyle='rgba(5,5,20,.88)
  const a=ang(Math.min(M,P.rpm));ctx.strokeStyle='#f0f';ctx.lineWidth=4;ctx.shadowColor='#f0f';ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*(r-10),cy+Math.sin(a)*(r-10));ctx.stroke();ctx.shadowBlur=0;
  ctx.fillStyle='#fff';ctx.font='bold 40px sans-serif';ctx.textAlign='center';ctx.fillText(P.gear,cx,cy+14);ctx.font='bold 18px sans-serif';ctx.fillText(Math.round(P.v)+' км/ч',cx,cy+50);ctx.font='11px sans-serif';ctx.fillStyle='#9ab';ctx.fillText('об/мин ×1000',cx,cy+66);
  for(let i=0;i<10;i++){const th=5500+i*300,on=P.rpm>=th;ctx.fillStyle=on?(i<5?'#0f8':i<8?'#ff0':'#f22'):'#222';if(P.lim&&(performance.now()/80|0)%2)ctx.fillStyle='#00f';ctx.beginPath();ctx.arc(cx-90+i*20,cy-r-28,6,0,7);ctx.fill()}
- ctx.fillStyle=P.nitro?'#0ff':'#333';ctx.font='bold 14px sans-serif';ctx.fillText(P.nitro?'N — НИТРО ГОТОВО':P.nitroT>0?'НИТРО!':'нитро использовано',cx,cy+r+30);
+ ctx.fillStyle=P.nitro?'#0ff':'#333';ctx.font='bold 14px sans-serif';ctx.fillText(P.nitro>0?(P.nitro>1?'N — НИТРО ×'+P.nitro:'N — НИТРО ГОТОВО'):P.nitroT>0?'НИТРО!':'нитро использовано',cx,cy+r+30);
  if(P.lim){ctx.fillStyle='#f22';ctx.font='bold 22px sans-serif';ctx.fillText('ПЕРЕКЛЮЧАЙ!',cx,cy-r-45)}}
 let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state==='play')update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+
+// ---- платный набор «Макс-тюнинг и нитро-пакет — 50 ₽» (MarkGamePay, для создателя — 0 ₽) ----
+function drApplyPack(){if(drPack){if(P&&state==='play')P.nitro=Math.max(P.nitro,0)+3;return}
+ drPack=true;
+ if(state==='play'&&P){P.perf*=1.25;P.nitro=Math.max(P.nitro,0)+3}
+ say('💎 МАКС-ТЮНИНГ!','#ffd24a');SFX.tone(660,.1,'triangle',.08);setTimeout(()=>SFX.tone(990,.14,'triangle',.08),110)}
+function drBuy(){SFX.unlock();window.MarkGamePay.open({title:'Макс-тюнинг и нитро-пакет — 50 ₽',description:'<b>Максимальный тюнинг мотора (+25% мощности)</b> до конца сессии и <b>нитро-пакет: 3 заряда нитро</b> на каждый заезд вместо одного.',price:50,onGrant:drApplyPack})}
+['mgpDrMenu','mgpDrOver'].forEach(id=>{const b=document.getElementById(id);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();drBuy()})});
+window.__DR_PAY__={get:()=>({state,phase,lvl,drPack,perf:P&&P.perf,nitro:P&&P.nitro})};
 </script></body></html>

@@ -25,18 +25,60 @@ header{text-align:center;padding:50px 20px 20px}
 .wrap{position:relative}
 footer{text-align:center;color:#56628a;padding:20px 0 40px;font-size:13px}
 .sound{position:fixed;top:14px;right:14px;background:#111a;border:1px solid #345;color:#fff;border-radius:10px;padding:6px 10px;cursor:pointer;font-size:18px;z-index:5}
-</style></head><body>
+
+.ps-promo{max-width:1160px;margin:0 auto 40px;padding:0 20px}
+.ps-card{display:flex;align-items:stretch;gap:0;text-decoration:none;color:inherit;border-radius:22px;overflow:hidden;position:relative;
+ background:linear-gradient(120deg,#1c1430 0%,#14102a 45%,#1f1720 100%);border:2px solid #d9a94a;
+ box-shadow:0 0 0 1px rgba(255,220,140,.18),0 0 34px rgba(230,180,80,.28),inset 0 0 40px rgba(230,180,80,.06);transition:.25s}
+.ps-card:hover{transform:translateY(-4px);border-color:#ffd77a;box-shadow:0 0 0 1px rgba(255,220,140,.35),0 0 48px rgba(240,190,90,.45),inset 0 0 40px rgba(230,180,80,.1)}
+.ps-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 90% 10%,rgba(255,214,120,.16),transparent 45%)}
+.ps-img{flex:0 0 38%;max-width:420px;position:relative;overflow:hidden}
+.ps-img img{width:100%;height:100%;min-height:220px;object-fit:cover;display:block}
+.ps-img::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 60%,rgba(20,16,42,.9))}
+.ps-body{flex:1;min-width:0;padding:26px 30px;display:flex;flex-direction:column;justify-content:center;gap:10px;position:relative}
+.ps-badge{align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:1.5px;color:#1a1205;background:linear-gradient(90deg,#ffd77a,#e0a93c);border-radius:999px;padding:5px 12px;box-shadow:0 0 14px rgba(240,190,90,.55)}
+.ps-card h2{font-size:clamp(22px,3vw,30px);color:#ffe2a0;text-shadow:0 0 14px rgba(240,190,90,.45);line-height:1.2}
+.ps-body p{color:#d8cbb0;font-size:15px;line-height:1.5}
+.ps-btn{align-self:flex-start;margin-top:6px;font-size:17px;font-weight:800;color:#1a1205;background:linear-gradient(90deg,#ffd77a,#e9b24a);border-radius:10px;padding:11px 26px;box-shadow:0 0 16px rgba(240,190,90,.6);transition:.2s}
+.ps-card:hover .ps-btn{box-shadow:0 0 26px rgba(255,210,110,.85)}
+.ps-star{position:absolute;right:22px;top:18px;font-size:26px;color:#ffd77a;text-shadow:0 0 12px #f0be5a;opacity:.85;animation:psTw 3s ease-in-out infinite}
+@keyframes psTw{50%{opacity:.35;transform:scale(.85) rotate(20deg)}}
+@media (max-width:760px){
+ .ps-card{flex-direction:column}
+ .ps-img{flex:none;max-width:none;width:100%}
+ .ps-img img{min-height:0;height:190px}
+ .ps-img::after{background:linear-gradient(180deg,transparent 55%,rgba(20,16,42,.95))}
+ .ps-body{padding:18px 18px 22px}
+ .ps-star{top:auto;bottom:auto;right:16px}
+ .ps-btn{align-self:stretch;text-align:center}
+}
+</style><link rel="manifest" href="markstrike.webmanifest"><meta name="theme-color" content="#090d1a"><link rel="icon" type="image/png" href="icon-192.png"></head><body>
 <canvas id="bgfx"></canvas>
 <button class="sound" id="snd" title="Звук">🔊</button>
-<header><div class="logo">MarkGame</div><div class="tag">Крутые игры от <b>Марка</b> · гонки, перестрелки и рекорды!</div></header>
+<header><div class="logo">MarkGame</div><div class="tag">Крутые игры от <b>Марка</b> · гонки, перестрелки, выживание, кейсы и рекорды!</div></header>
 <div class="grid">
  <a class="card" href="games/racer.html" style="--c:#00f0ff"><div class="wrap"><span class="badge">ХИТ</span><canvas data-p="racer" width="540" height="270"></canvas></div><div class="body"><h2>🏎️ Ночная Трасса</h2><p>Гонка на суперкаре по ночному шоссе. Выбери машину, уворачивайся от трафика, жми нитро и проезжай впритирку ради бонусов!</p><div class="meta">← → руль · ↑ газ · Пробел нитро · Рекорд: <span data-best="racer"></span></div><button class="play">Играть</button></div></a>
- <a class="card" href="games/shooter.html" style="--c:#ff8a1e"><div class="wrap"><span class="badge">НОВИНКА</span><canvas data-p="shooter" width="540" height="270"></canvas></div><div class="body"><h2>🎯 Спецназ: Операция «Тайфун»</h2><p>Тактический бой: ты и отряд Спецназа против наёмников. Не дай заложить бомбу на точках A и B, а если заложили — разминируй!</p><div class="meta">WASD · мышь · R перезарядка · E разминировать · Рекорд: <span data-best="shooter"></span></div><button class="play">Играть</button></div></a>
+ <a class="card" href="games/shooter.html" style="--c:#ff8a1e"><div class="wrap"><canvas data-p="shooter" width="540" height="270"></canvas></div><div class="body"><h2>🎯 Спецназ: Операция «Тайфун»</h2><p>Тактический бой: ты и отряд Спецназа против наёмников. Не дай заложить бомбу на точках A и B, а если заложили — разминируй!</p><div class="meta">WASD · мышь · R перезарядка · E разминировать · Рекорд: <span data-best="shooter"></span></div><button class="play">Играть</button></div></a>
+<a class="card" href="https://markstrike.176-124-208-173.sslip.io/" style="--c:#3dff7a"><div class="wrap"><span class="badge">НОВИНКА · ГРАНАТЫ · УСТАНОВКА</span><canvas data-p="standoff" width="540" height="270"></canvas></div><div class="body"><h2>🔫 Mark Strike</h2><p>Онлайн 3D-шутер с живыми игроками на 10 разных картах и встроенными кейсами со скинами — 1-е открытие бесплатно, далее 50 ₽. Новое: 5 тактических гранат (осколочная HE, светошумовая флешка, коктейль Молотова, ложная граната, дымовая), детально прорисованное оружие с перчатками, 4 ножа — Штык-нож M9, Керамбит, Нож-бабочка и «Тычковые ножи» в обеих руках. Устанавливается как приложение на Android и Windows прямо с сайта.</p><div class="meta">10 3D-карт · Онлайн-мультиплеер · 5 тактических гранат · Улучшенное оружие · Кейсы · Android и Windows · Рекорд убийств: <span data-best="standoff"></span></div><button class="play">Играть</button></div></a>
+ <a class="card" href="games/sias.html" style="--c:#ff3d5a"><div class="wrap"><span class="badge">НОВИНКА · 3D ХОРРОР</span><canvas data-p="sias" width="540" height="270"></canvas></div><div class="body"><h2>👁️ С.И.А.С.: Архив Объектов</h2><p>6 отдельных 3D-уровней по реальным объектам YouTube-канала @СИАСархив: Объект 1 Парикмахерская (517), Объект 2 Лифт (-13), Объект 3 Бокс № 7 (Слухач), Объект 4 Квартира № 286, Объект 5 Последняя электричка (441) и Объект 6 Кот Баюн (Трасса 74 км). Выживай строго по правилам протокола С.И.А.С.!</p><div class="meta">6 объектов · Реальные правила С.И.А.С. · WASD · мышь · E · Tab правила · Пройдено: <span data-best="sias"></span>/6</div><button class="play">Играть</button></div></a>
+ <a class="card" href="games/survival.html" style="--c:#7dff6a"><div class="wrap"><span class="badge">НОВИНКА</span><canvas data-p="survival" width="540" height="270"></canvas></div><div class="body"><h2>🌲 NurKuk survive</h2><p>Открытый 3D-мир с лесами, холмами и озёрами. Днём охотятся волки, кабаны и медведи, ночью идут толпы зомби, скелетов и пауков. Добывай дерево и камень, строй укрытия, стреляй из Glock-18, Desert Eagle, Nova и AK-47, побеждай боссов и получай новые мечи и скины!</p><div class="meta">WASD · мышь · ЛКМ/ПКМ · 1–9 · R · F фонарь · Рекорд ночей: <span data-best="survival"></span></div><button class="play">Играть</button></div></a>
  <a class="card" href="games/drag.html" style="--c:#ffe600"><div class="wrap"><canvas data-p="drag" width="540" height="270"></canvas></div><div class="body"><h2>🚦 Драг 402</h2><p>Заезд на 402 метра! Стартуй на зелёный, переключай передачи в зелёной зоне тахометра и обгоняй соперников одного за другим.</p><div class="meta">Пробел — старт и передача · N нитро · Побед: <span data-best="drag"></span></div><button class="play">Играть</button></div></a>
  <a class="card" href="games/aim.html" style="--c:#ff00e6"><div class="wrap"><canvas data-p="aim" width="540" height="270"></canvas></div><div class="body"><h2>🎯 Неоновый Тир</h2><p>Тренируй меткость! Сбивай неоновые мишени за 60 секунд, собирай комбо и золотые звёзды. Красные мишени не трогай!</p><div class="meta">Мышь / касание · Рекорд: <span data-best="aim"></span></div><button class="play">Играть</button></div></a>
 </div>
+<section class="ps-promo" aria-label="Реклама мастерской «Полярная звезда»">
+ <a class="ps-card" href="https://polarstar.176-124-208-173.sslip.io" target="_blank" rel="noopener">
+  <div class="ps-img"><img src="polarstar-promo.jpg" alt="Изделия ручной работы мастерской «Полярная звезда»: вязаный шарф, керамическая звёздочка, блюдце и фигурка кота из позолоченной фольги" width="600" height="338" loading="lazy"></div>
+  <div class="ps-body"><span class="ps-star" aria-hidden="true">✦</span>
+   <span class="ps-badge">ОТ СОЗДАТЕЛЯ MARKGAME</span>
+   <h2>Мастерская «Полярная звезда»</h2>
+   <p>Изделия ручной работы: вязание крупной петлёй, авторская керамика и фигурки из позолоченной фольги. Можно на спецзаказ.</p>
+   <span class="ps-btn">Перейти в магазин →</span>
+  </div>
+ </a>
+</section>
 <footer>MarkGame © 2026 · Сделано для Марка · Рекорды сохраняются в этом браузере</footer>
 <script src="common.js"></script>
+<script src="js/markgame-account.js"></script>
 <script>
 document.querySelectorAll('[data-best]').forEach(s=>s.textContent=bestScore(s.dataset.best));
 const snd=document.getElementById('snd');const upd=()=>snd.textContent=SFX.muted?'🔇':'🔊';upd();snd.onclick=()=>{SFX.toggle();upd()};
@@ -67,6 +109,43 @@ const P={
   c.strokeStyle='#0f8';c.lineWidth=2;c.beginPath();c.arc(ex,ey,10,0,7);c.stroke();
   c.fillStyle='rgba(5,8,20,.85)';c.fillRect(200,6,140,30);c.fillStyle='#6cf';c.font='bold 18px sans-serif';c.fillText('2',225,28);c.fillStyle='#fa5';c.fillText('1',315,28);c.fillStyle='#fff';c.fillText('1:24',270,28);
   c.fillStyle='rgba(5,8,20,.85)';c.fillRect(430,232,100,30);c.fillStyle='#fff';c.fillText('24 / 90',480,254)},
+ standoff(c,t){const g=c.createLinearGradient(0,0,0,270);g.addColorStop(0,'#7fa6d6');g.addColorStop(1,'#b9d0ea');c.fillStyle=g;c.fillRect(0,0,540,270);
+  c.fillStyle='#46506a';[[40,60,50,90],[100,40,40,110],[400,50,60,100],[470,70,50,80]].forEach(b=>c.fillRect(b[0],b[1],b[2],b[3]));
+  c.fillStyle='#6f737b';c.beginPath();c.moveTo(0,270);c.lineTo(540,270);c.lineTo(360,150);c.lineTo(180,150);c.fill();
+  const wl=(x0,x1,y0,y1,h0,h1,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(x0,y0-h0);c.lineTo(x1,y1-h1);c.lineTo(x1,y1);c.lineTo(x0,y0);c.fill()};
+  wl(0,180,270,150,300,60,'#a5503a');wl(540,360,270,150,300,60,'#8f4431');
+  c.fillStyle='#a5503a';c.fillRect(180,92,180,58);c.strokeStyle='rgba(0,0,0,.25)';for(let y=96;y<150;y+=9){c.beginPath();c.moveTo(180,y);c.lineTo(360,y);c.stroke()}
+  c.fillStyle='#2f7f86';c.fillRect(215,108,70,42);c.fillStyle='#8a6330';c.fillRect(300,118,36,32);c.strokeStyle='#4b3010';c.lineWidth=3;c.strokeRect(302,120,32,28);
+  const ex=330+Math.sin(t/700)*18,ey=124;c.fillStyle='#43251c';c.fillRect(ex-6,ey+10,5,14);c.fillRect(ex+1,ey+10,5,14);c.fillStyle='#c8432a';c.fillRect(ex-8,ey-6,16,17);c.fillStyle='#5a1a12';c.fillRect(ex-5,ey-15,10,9);c.fillStyle='#8ff6ff';c.fillRect(ex-4,ey-11,8,2);
+  if((t/200|0)%3===0){c.fillStyle='#fff6a0';c.beginPath();c.arc(300,215,9,0,7);c.fill()}
+  c.fillStyle='#d2a679';c.beginPath();c.moveTo(372,270);c.lineTo(440,270);c.lineTo(410,236);c.lineTo(386,236);c.fill();c.fillStyle='#24262c';c.beginPath();c.moveTo(352,270);c.lineTo(408,270);c.lineTo(384,206);c.lineTo(360,206);c.fill();c.fillStyle='#7a4a26';c.beginPath();c.moveTo(360,206);c.lineTo(384,206);c.lineTo(376,176);c.lineTo(364,176);c.fill();c.fillStyle='#16171b';c.fillRect(366,150,8,28);c.fillRect(363,170,14,5);c.fillStyle='#1d1f24';c.beginPath();c.moveTo(352,232);c.quadraticCurveTo(320,246,312,270);c.lineTo(338,270);c.quadraticCurveTo(346,252,362,244);c.fill();
+  c.strokeStyle='#3dff7a';c.lineWidth=2;const cx=270,cy=135;[[-14,0,-6,0],[6,0,14,0],[0,-14,0,-6],[0,6,0,14]].forEach(a=>{c.beginPath();c.moveTo(cx+a[0],cy+a[1]);c.lineTo(cx+a[2],cy+a[3]);c.stroke()});
+  c.fillStyle='rgba(6,10,24,.8)';c.fillRect(200,6,140,30);c.fillStyle='#6cf';c.font='bold 18px sans-serif';c.textAlign='center';c.fillText('2',225,28);c.fillStyle='#f86';c.fillText('1',315,28);c.fillStyle='#fff';c.fillText('1:12',270,28);
+  c.fillStyle='rgba(6,10,24,.8)';c.beginPath();c.arc(495,42,30,0,7);c.fill();c.strokeStyle='#3dff7a';c.stroke();c.fillStyle='#3dff7a';c.beginPath();c.moveTo(495,34);c.lineTo(490,46);c.lineTo(500,46);c.fill();c.fillStyle='#f33';c.fillRect(501+Math.sin(t/700)*4,24,4,4);
+  c.fillStyle='rgba(6,10,24,.8)';c.fillRect(14,230,90,28);c.fillStyle='#fff';c.font='bold 17px sans-serif';c.textAlign='left';c.fillText('♥ 100',22,250);c.fillStyle='rgba(6,10,24,.8)';c.fillRect(440,230,90,28);c.fillStyle='#fff';c.fillText('24 / 90',452,250)},
+ sias(c,t){const g=c.createLinearGradient(0,0,0,270);g.addColorStop(0,'#060a12');g.addColorStop(.5,'#111c26');g.addColorStop(1,'#04070c');c.fillStyle=g;c.fillRect(0,0,540,270);
+  c.strokeStyle='#223445';c.lineWidth=2;for(let i=0;i<5;i++){const k=i*22;c.strokeRect(40+k*1.6,18+k*.85,460-k*3.2,234-k*1.7)}
+  const fl=.65+.35*Math.sin(t/190);c.fillStyle='rgba(200,240,255,'+(0.35*fl)+')';c.fillRect(230,28,80,8);
+  const gr=c.createRadialGradient(270,145,10,270,145,140);gr.addColorStop(0,'rgba(255,245,210,.26)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(0,0,540,270);
+  const x=270+Math.sin(t/650)*24;c.fillStyle='#cfd6d4';c.beginPath();c.ellipse(x,150,16,38,0,0,7);c.fill();c.beginPath();c.ellipse(x,100,13,20,0,0,7);c.fill();
+  c.fillStyle='#05070a';[[-5,92],[5,92],[-5,100],[5,100],[-4,108],[4,108]].forEach(e=>{c.beginPath();c.arc(x+e[0],e[1],2.4,0,7);c.fill()});
+  c.fillStyle='rgba(255,40,40,.9)';c.beginPath();c.arc(24,24,5,0,7);c.fill();c.fillStyle='#eef6ff';c.font='bold 13px monospace';c.textAlign='left';c.fillText('REC  С.И.А.С. 1998',36,28);
+  c.fillStyle='rgba(6,12,20,.82)';c.fillRect(14,230,175,26);c.fillStyle='#ffd45c';c.font='bold 13px monospace';c.fillText('⚡ ЭНЕРГОБЛОКИ: 3/5',22,247)},
+ survival(c,t){const g=c.createLinearGradient(0,0,0,270);g.addColorStop(0,'#1a1238');g.addColorStop(.45,'#5a2f5a');g.addColorStop(.62,'#e07a4a');g.addColorStop(.63,'#2a3a2a');g.addColorStop(1,'#0e1a10');c.fillStyle=g;c.fillRect(0,0,540,270);
+  c.fillStyle='#f4f0e0';c.beginPath();c.arc(450,40,12,0,7);c.fill();c.fillStyle='#1a1238';c.beginPath();c.arc(456,36,11,0,7);c.fill();
+  c.fillStyle='#ffd9a0';c.globalAlpha=.6;c.beginPath();c.ellipse(300,172,90,8,0,0,7);c.fill();c.globalAlpha=1;
+  c.fillStyle='#16241a';c.beginPath();c.moveTo(0,170);c.quadraticCurveTo(120,120,240,165);c.quadraticCurveTo(380,130,540,160);c.lineTo(540,270);c.lineTo(0,270);c.fill();
+  const pine=(x,y,s)=>{c.fillStyle='#0c160f';c.beginPath();c.moveTo(x,y-60*s);c.lineTo(x-16*s,y);c.lineTo(x+16*s,y);c.fill()};[[30,165,1.2],[70,160,1],[110,150,1.3],[480,160,1.2],[515,170,1],[400,160,.8]].forEach(p=>pine(...p));
+  c.fillStyle='rgba(200,200,230,.13)';for(let i=0;i<4;i++){c.beginPath();c.ellipse(270+Math.sin(t/2000+i)*60,190+i*8,260,10,0,0,7);c.fill()}
+  const zom=(x,y,s)=>{c.fillStyle='#3d5a32';c.fillRect(x-7*s,y-24*s,14*s,24*s);c.fillRect(x-7*s,y-20*s,24*s,4*s);c.beginPath();c.arc(x,y-31*s,8*s,0,7);c.fill();c.fillStyle='#ffe066';c.shadowColor='#ffe066';c.shadowBlur=8;c.fillRect(x-4*s,y-33*s,2.5*s,2.5*s);c.fillRect(x+2*s,y-33*s,2.5*s,2.5*s);c.shadowBlur=0};
+  const w=Math.sin(t/400)*3;zom(180+w,225,1.4);zom(230-w,215,1.1);zom(140,205,.9);zom(260+w,200,.8);
+  c.fillStyle='#1d2a1f';c.beginPath();c.arc(430,190,30,0,7);c.fill();c.strokeStyle='#1d2a1f';c.lineWidth=4;for(let i=0;i<4;i++){for(const s of [-1,1]){c.beginPath();c.moveTo(430+s*20,195);c.lineTo(430+s*(45+i*6),175+i*4);c.lineTo(430+s*(52+i*8),215+i*3);c.stroke()}}
+  c.fillStyle='#ff3030';c.shadowColor='#f00';c.shadowBlur=8;c.fillRect(418,186,4,4);c.fillRect(438,186,4,4);c.shadowBlur=0;
+  c.fillStyle='#1c1e22';c.beginPath();c.moveTo(390,270);c.lineTo(370,215);c.lineTo(450,200);c.lineTo(470,215);c.lineTo(440,270);c.fill();c.fillStyle='#c08a60';c.beginPath();c.ellipse(420,262,26,16,-.3,0,7);c.fill();
+  if((t/220|0)%4===0){c.fillStyle='#ffcf6a';c.shadowColor='#ffb02e';c.shadowBlur=22;c.beginPath();c.arc(372,208,10,0,7);c.fill();c.shadowBlur=0}
+  c.fillStyle='rgba(6,10,24,.8)';c.fillRect(170,8,200,22);c.fillStyle='#c23';c.fillRect(190,15,120,8);c.fillStyle='#fff';c.font='bold 11px sans-serif';c.textAlign='left';c.fillText('Босс',318,23);
+  c.fillStyle='rgba(6,10,24,.8)';c.fillRect(12,232,110,30);c.fillStyle='#3fae3a';c.fillRect(20,238,90,7);c.fillStyle='#2f7fd6';c.fillRect(20,250,60,7);
+  c.fillStyle='rgba(6,10,24,.8)';c.fillRect(470,8,62,22);c.fillStyle='#cfe0ff';c.fillText('Ночь 4',478,23)},
  drag(c,t){const g=c.createLinearGradient(0,0,0,270);g.addColorStop(0,'#090320');g.addColorStop(.55,'#2a0b45');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,540,270);
   c.fillStyle='#ff3fa4';c.shadowColor='#f0f';c.shadowBlur=30;c.beginPath();c.arc(400,120,45,Math.PI,0);c.fill();c.shadowBlur=0;
   for(let x=-((t/20)%60),i=0;x<540;x+=60,i++){c.fillStyle='#120a28';const h=30+((i*37)%70);c.fillRect(x,120-h,50,h)}
@@ -79,7 +158,17 @@ const P={
   const tg=(x,y,r,col)=>{c.shadowColor=col;c.shadowBlur=18;for(let i=3;i>0;i--){c.fillStyle=i%2?col:'#0b0b1e';c.beginPath();c.arc(x,y,r*i/3,0,7);c.fill()}c.shadowBlur=0};
   tg(120,90,34+Math.sin(t/300)*3,'#00f0ff');tg(300,160+Math.sin(t/500)*30,26,'#00f0ff');tg(430,80,22,'#ffd400');c.fillStyle='#fff';c.font='bold 22px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('★',430,81);c.textBaseline='alphabetic';tg(470,200,24,'#ff2244');
   const mx=300+Math.cos(t/700)*120,my=140+Math.sin(t/500)*60;c.strokeStyle='#0f8';c.lineWidth=2;c.beginPath();c.arc(mx,my,14,0,7);c.moveTo(mx-22,my);c.lineTo(mx+22,my);c.moveTo(mx,my-22);c.lineTo(mx,my+22);c.stroke();
-  c.fillStyle='#f0f';c.font='bold 18px sans-serif';c.fillText('Комбо x12',470,30)}};
+  c.fillStyle='#f0f';c.font='bold 18px sans-serif';c.fillText('Комбо x12',470,30)},
+ cases(c,t){const g=c.createLinearGradient(0,0,0,270);g.addColorStop(0,'#150a30');g.addColorStop(1,'#07070f');c.fillStyle=g;c.fillRect(0,0,540,270);
+  const cyc=7000,ph=(t%cyc)/cyc,e=ph<.7?1-Math.pow(1-ph/.7,4):1,iw=110,off=e*(iw*22)+30,cols=['#9aa6b8','#4b8bff','#a35bff','#ff3fd0','#ff3b3b','#ffd24a'],seq=[0,0,1,0,2,0,1,0,0,3,0,1,0,2,0,0,1,0,4,0,1,0,5,0,0,1];
+  const win=(ph>=.7);for(let i=0;i<30;i++){const x=i*iw-off+270-iw*0+0,k=seq[i%seq.length],col=cols[(i===22)?5:k];if(x<-iw||x>540)continue;
+   c.fillStyle='#141a3e';c.fillRect(x+3,70,iw-6,130);const gr=c.createLinearGradient(0,100,0,200);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,col+'88');c.fillStyle=gr;c.fillRect(x+3,70,iw-6,130);c.fillStyle=col;c.fillRect(x+3,194,iw-6,6);
+   c.save();c.translate(x+iw/2,135);c.fillStyle=col;c.strokeStyle='#000';c.lineWidth=1.5;if(i===22){c.beginPath();c.moveTo(-38,8);c.bezierCurveTo(-20,-40,26,-40,40,10);c.bezierCurveTo(14,-14,-10,-12,-26,12);c.closePath();c.fill();c.stroke()}else{const ak=new Path2D('M-46 -4L-30 -7L-30 -3L-6 -6L22 -6L22 -3L48 -3L48 0L22 0L22 3L8 3L4 4C6 12 10 20 14 26L6 28C2 22 -2 14 -4 5L-12 5L-14 14L-21 14L-19 4L-30 3L-46 8Z');c.fill(ak);c.stroke(ak);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(-30,-6,52,3)}c.restore()}
+  c.fillStyle='#ffd24a';c.shadowColor='#ffd24a';c.shadowBlur=14;c.fillRect(269,50,3,170);c.beginPath();c.moveTo(258,48);c.lineTo(284,48);c.lineTo(271,64);c.fill();c.shadowBlur=0;
+  if(win){c.fillStyle='rgba(255,210,74,'+(.12+.1*Math.sin(t/120))+')';c.fillRect(0,0,540,270);c.fillStyle='#ffd24a';c.font='bold 30px sans-serif';c.textAlign='center';c.shadowColor='#ffb02e';c.shadowBlur=18;c.fillText('★ НОЖ! ★',270,38);c.shadowBlur=0}
+  else{c.fillStyle='#ffb02e';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText('Открываем кейс…',270,36)}
+  c.fillStyle='rgba(6,10,24,.85)';c.fillRect(14,228,130,28);c.fillStyle='#ffd24a';c.font='bold 17px sans-serif';c.textAlign='left';c.fillText('◎ 1 500',24,248)}};
 const cvs=[...document.querySelectorAll('canvas[data-p]')];
 function frame(t){bgDraw(t);for(const cv of cvs){const c=cv.getContext('2d');c.save();P[cv.dataset.p](c,t);c.restore()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});</script>
+</body></html>
