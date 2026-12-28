@@ -236,6 +236,10 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
 .shop-card canvas{width:100%;height:auto;border-radius:9px;display:block}
 .shop-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .shop-tools select,.shop-tools input{background:#0c1326;color:#fff;border:1px solid #2d3f6b;border-radius:9px;padding:7px 10px;font-weight:700}
+.inv-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.inv-filter-btn{padding:8px 14px;border-radius:11px;border:1px solid #243358;background:#10172b;color:#a8b9dc;font-weight:800;font-size:13px;cursor:pointer}
+.inv-filter-btn.on{background:linear-gradient(135deg,#1d2e57,#14203f);border-color:var(--cyan);color:#fff}
+.glove-equip-bar{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#0b1122;border:1px solid #243358;color:#cfdcf5;font-size:13.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 @media(max-width:980px){.upg-grid{grid-template-columns:1fr 1fr}.upg-center{grid-column:1/-1;order:-1}#upgWheel{width:250px;height:250px}}
 @media(max-width:560px){.upg-grid{grid-template-columns:1fr}.upg-center{order:-1}}
 
@@ -312,6 +316,7 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
         <span class="promo-chip">Улучшенное оружие</span>
         <span class="promo-chip">4 ножа, включая «Тычковые ножи»</span>
         <span class="promo-chip">Кейсы</span>
+        <span class="promo-chip">CS2-перчатки: спорт, гидра, водительские, мото</span>
         <span class="promo-chip">Установка на Android и Windows</span>
         <button class="btn sm cyan install-btn" id="installBtn" type="button">⬇ Установить на Android / Windows</button>
         <div class="install-hint hidden" id="installHint"></div>
@@ -419,6 +424,13 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
       </div>
       <div class="panel">
         <h2>Ваши скины из кейсов</h2>
+        <div class="inv-filters" id="invFilters">
+          <button class="inv-filter-btn on" type="button" data-inv="all">Все</button>
+          <button class="inv-filter-btn" type="button" data-inv="guns">Оружие</button>
+          <button class="inv-filter-btn" type="button" data-inv="knives">Ножи</button>
+          <button class="inv-filter-btn" type="button" data-inv="gloves">Перчатки</button>
+        </div>
+        <div class="glove-equip-bar" id="gloveEquipBar">Перчатки не надеты — используются стандартные тактические.</div>
         <div id="invGrid" class="inv-grid"></div>
       </div>
     </section>
@@ -526,11 +538,11 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
 <div id="toast"></div>
 <script src="../js/three.min.js"></script>
 <script src="../js/markgame-account.js"></script>
-<script src="ms-maps.js"></script>
-<script src="ms-art.js"></script>
-<script src="ms-cases.js"></script>
-<script src="ms-3d.js"></script>
-<script src="ms-engine.js"></script>
+<script src="ms-maps.js?v=30"></script>
+<script src="ms-art.js?v=30"></script>
+<script src="ms-cases.js?v=30"></script>
+<script src="ms-3d.js?v=30"></script>
+<script src="ms-engine.js?v=30"></script>
 <script>
 (function(){
   var deferred = null;

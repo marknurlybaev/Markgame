@@ -3,9 +3,16 @@
 window.MS_ART = (function(){
   function rr(g, x, y, w, h, r){ g.beginPath(); g.roundRect(x, y, w, h, r); }
   function shade(hex, amt){
-    const h = String(hex || '#888').replace('#','');
-    const f = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '8');
-    let r = parseInt(f.slice(0,2),16), gg = parseInt(f.slice(2,4),16), b = parseInt(f.slice(4,6),16);
+    const raw = String(hex || '#888').trim();
+    let r = 136, gg = 136, b = 136;
+    const rgb = raw.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (rgb) { r = +rgb[1]; gg = +rgb[2]; b = +rgb[3]; }
+    else {
+      const h = raw.replace('#','');
+      const f = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '8');
+      r = parseInt(f.slice(0,2),16); gg = parseInt(f.slice(2,4),16); b = parseInt(f.slice(4,6),16);
+      if (![r, gg, b].every(n => Number.isFinite(n))) { r = 136; gg = 136; b = 136; }
+    }
     const t = amt < 0 ? 0 : 255, p = Math.abs(amt);
     r = Math.round(r + (t - r) * p); gg = Math.round(gg + (t - gg) * p); b = Math.round(b + (t - b) * p);
     return 'rgb(' + r + ',' + gg + ',' + b + ')';
@@ -409,7 +416,186 @@ window.MS_ART = (function(){
     g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, H*0.78, W, 1);
   }
 
+  function glovePattern(g, pat, cols, x, y, w, h){
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    if (pat === 'mesh') {
+      g.fillStyle = 'rgba(0,0,0,.18)';
+      for (let yy = y; yy < y + h; yy += 5) for (let xx = x; xx < x + w; xx += 5) {
+        g.beginPath(); g.arc(xx + 1.5, yy + 1.5, 1.15, 0, 7); g.fill();
+      }
+    } else if (pat === 'snake') {
+      g.strokeStyle = cols[1]; g.lineWidth = 2.2;
+      for (let k = 0; k < 6; k++) {
+        g.beginPath();
+        for (let xx = 0; xx <= w; xx += 3) {
+          const yy = y + h * (0.18 + k * 0.13) + Math.sin(xx * 0.18 + k) * 5;
+          xx ? g.lineTo(x + xx, yy) : g.moveTo(x + xx, yy);
+        }
+        g.stroke();
+      }
+      g.fillStyle = cols[2];
+      for (let i = 0; i < 18; i++) { g.beginPath(); g.ellipse(x + ((i * 37) % 100) / 100 * w, y + ((i * 53) % 100) / 100 * h, 3.2, 1.6, i, 0, 7); g.fill(); }
+    } else if (pat === 'plaid') {
+      g.globalAlpha = 0.55;
+      g.fillStyle = cols[1]; for (let xx = x; xx < x + w; xx += 10) g.fillRect(xx, y, 3, h);
+      g.fillStyle = cols[2]; for (let yy = y; yy < y + h; yy += 10) g.fillRect(x, yy, w, 3);
+      g.globalAlpha = 0.35; g.fillStyle = cols[0];
+      for (let xx = x + 4; xx < x + w; xx += 10) g.fillRect(xx, y, 1.4, h);
+    } else if (pat === 'leopard') {
+      for (let i = 0; i < 22; i++) {
+        const px = x + ((i * 41) % 100) / 100 * w, py = y + ((i * 29) % 100) / 100 * h;
+        g.strokeStyle = cols[1]; g.lineWidth = 1.6;
+        g.beginPath(); g.ellipse(px, py, 5.5, 3.6, i, 0, 7); g.stroke();
+        g.fillStyle = cols[2]; g.beginPath(); g.ellipse(px, py, 2.2, 1.4, i, 0, 7); g.fill();
+      }
+    } else if (pat === 'weave') {
+      g.strokeStyle = cols[1]; g.lineWidth = 1.4; g.globalAlpha = 0.55;
+      for (let i = -h; i < w; i += 6) { g.beginPath(); g.moveTo(x + i, y); g.lineTo(x + i + h, y + h); g.stroke(); }
+      g.strokeStyle = cols[2];
+      for (let i = -h; i < w; i += 6) { g.beginPath(); g.moveTo(x + i, y + h); g.lineTo(x + i + h, y); g.stroke(); }
+    } else if (pat === 'carbon') {
+      for (let yy = y; yy < y + h; yy += 7) for (let xx = x; xx < x + w; xx += 7) {
+        const odd = (((xx - x) / 7) + ((yy - y) / 7)) % 2 === 0;
+        g.fillStyle = odd ? cols[1] : cols[0];
+        g.globalAlpha = 0.35; g.fillRect(xx, yy, 6, 6);
+      }
+    } else if (pat === 'tactical') {
+      g.strokeStyle = cols[2]; g.lineWidth = 1.1; g.globalAlpha = 0.4;
+      for (let yy = y; yy < y + h; yy += 8) { g.beginPath(); g.moveTo(x, yy); g.lineTo(x + w, yy + 3); g.stroke(); }
+    }
+    g.restore();
+  }
+
+  function drawOneGlove(g, cat, cols, pat, mirror){
+    g.save();
+    if (mirror) g.scale(-1, 1);
+    const body = skinGrad(g, -46, 46, cols);
+    const leather = metal(g, -40, 50, cols[0], cols[1]);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+
+    // cuff / wrist
+    if (cat === 'sport') {
+      g.fillStyle = cols[1]; rr(g, -28, 28, 56, 22, 6); g.fill();
+      g.fillStyle = cols[2]; g.fillRect(-28, 32, 56, 5);
+      g.fillStyle = shade(cols[0], -0.25); rr(g, -24, 46, 48, 10, 4); g.fill();
+    } else if (cat === 'driver') {
+      g.fillStyle = leather; rr(g, -26, 30, 52, 20, 5); g.fill();
+      g.fillStyle = cols[2]; rr(g, -18, 36, 36, 7, 3); g.fill();
+      g.fillStyle = '#d4af55'; g.beginPath(); g.arc(14, 39.5, 3.2, 0, 7); g.fill();
+    } else if (cat === 'moto') {
+      g.fillStyle = metal(g, 26, 54, cols[0]); rr(g, -30, 26, 60, 26, 5); g.fill();
+      g.fillStyle = cols[1]; g.fillRect(-30, 30, 60, 6);
+      g.fillStyle = cols[2]; rr(g, -10, 40, 20, 8, 2); g.fill();
+    } else if (cat === 'hydra') {
+      g.fillStyle = shade(cols[0], -0.15); rr(g, -26, 30, 52, 18, 5); g.fill();
+      g.fillStyle = '#c9a227'; rr(g, -8, 34, 16, 8, 2); g.fill();
+    } else {
+      g.fillStyle = '#1f2937'; rr(g, -26, 30, 52, 20, 5); g.fill();
+    }
+
+    // palm / back of hand
+    g.fillStyle = cat === 'driver' ? leather : body;
+    g.beginPath();
+    g.moveTo(-30, 32);
+    g.quadraticCurveTo(-38, 8, -32, -10);
+    g.quadraticCurveTo(-20, -22, 0, -20);
+    g.quadraticCurveTo(24, -22, 34, -6);
+    g.quadraticCurveTo(40, 14, 28, 32);
+    g.closePath(); g.fill();
+    g.save();
+    g.beginPath();
+    g.moveTo(-30, 32); g.quadraticCurveTo(-38, 8, -32, -10); g.quadraticCurveTo(-20, -22, 0, -20);
+    g.quadraticCurveTo(24, -22, 34, -6); g.quadraticCurveTo(40, 14, 28, 32); g.closePath(); g.clip();
+    glovePattern(g, pat, cols, -40, -24, 82, 58);
+    g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(-30, -18, 62, 5);
+    g.restore();
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.3; g.stroke();
+
+    // fingers
+    const fingers = [
+      [-24, -8, 11, 34, -0.18],
+      [-10, -16, 12, 40, -0.06],
+      [5, -18, 12, 42, 0.04],
+      [19, -12, 11, 34, 0.16]
+    ];
+    fingers.forEach((f, i) => {
+      g.save(); g.translate(f[0], f[1]); g.rotate(f[4]);
+      const fingerFill = cat === 'sport' ? (i % 2 ? cols[1] : cols[0]) : (cat === 'driver' ? leather : body);
+      g.fillStyle = fingerFill; rr(g, -f[2] / 2, -f[3], f[2], f[3] + 8, f[2] / 2); g.fill();
+      g.save(); rr(g, -f[2] / 2, -f[3], f[2], f[3] + 8, f[2] / 2); g.clip();
+      glovePattern(g, pat, cols, -f[2] / 2, -f[3], f[2], f[3] + 8);
+      g.restore();
+      if (cat === 'hydra') {
+        g.fillStyle = '#e0b089'; rr(g, -f[2] / 2 + 0.6, -f[3] - 1, f[2] - 1.2, 11, 4); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(-f[2] / 2 + 2, -f[3] + 1, f[2] - 4, 2);
+      }
+      if (cat === 'moto') {
+        g.fillStyle = metal(g, -f[3], -f[3] + 16, cols[2]);
+        rr(g, -f[2] / 2 - 1, -f[3] + 8, f[2] + 2, 12, 3); g.fill();
+      }
+      if (cat === 'driver') {
+        g.fillStyle = '#d9ad8b'; g.beginPath(); g.ellipse(0, -8, 3.4, 2.6, 0, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.ellipse(0, -8, 4.4, 3.4, 0, 0, 7); g.stroke();
+      }
+      g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1.1; rr(g, -f[2] / 2, -f[3], f[2], f[3] + 8, f[2] / 2); g.stroke();
+      g.restore();
+    });
+
+    // thumb
+    g.save(); g.translate(mirror ? 28 : -30, 8); g.rotate(mirror ? 0.7 : -0.85);
+    g.fillStyle = cat === 'sport' ? cols[2] : body; rr(g, -6, -22, 12, 28, 6); g.fill();
+    if (cat === 'hydra') { g.fillStyle = '#e0b089'; rr(g, -5, -24, 10, 10, 4); g.fill(); }
+    g.strokeStyle = 'rgba(0,0,0,.45)'; rr(g, -6, -22, 12, 28, 6); g.stroke();
+    g.restore();
+
+    // category hardware
+    if (cat === 'sport') {
+      g.fillStyle = cols[2]; rr(g, -16, -6, 32, 8, 3); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-16, -6, 32, 2);
+    } else if (cat === 'hydra') {
+      g.fillStyle = metal(g, -8, 10, '#d4af55'); g.beginPath(); g.arc(2, 2, 9, 0, 7); g.fill();
+      g.strokeStyle = '#7a5a12'; g.lineWidth = 1.4; g.stroke();
+      g.fillStyle = '#1f2937'; g.font = '900 9px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', 2, 2.5);
+      g.fillStyle = '#cbd5e1';
+      [-16, -4, 8, 20].forEach(x => { g.beginPath(); g.arc(x, -10, 2.3, 0, 7); g.fill(); });
+    } else if (cat === 'moto') {
+      g.fillStyle = metal(g, -16, 8, cols[1]);
+      rr(g, -22, -16, 46, 16, 5); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.2; rr(g, -22, -16, 46, 16, 5); g.stroke();
+      g.fillStyle = cols[2]; g.fillRect(-18, -10, 38, 3);
+    } else if (cat === 'driver') {
+      g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1.1;
+      g.beginPath(); g.moveTo(-18, 4); g.quadraticCurveTo(0, 10, 20, 2); g.stroke();
+    }
+    g.restore();
+  }
+
+  function drawGloveIcon(canvas, sk, rarColor){
+    const g = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const rc = rarColor || '#f472b6';
+    const cols = sk.col || ['#1f2937', '#64748b', '#e5e7eb'];
+    const cat = sk.cat || sk.t || 'sport';
+    g.clearRect(0, 0, W, H);
+    backdrop(g, W, H, rc);
+    g.save();
+    g.translate(W * 0.5, H * 0.54);
+    const s = Math.min(W / 210, H / 150) * 0.98;
+    g.scale(s, s);
+    g.save(); g.globalAlpha = 0.4; g.fillStyle = '#000'; g.beginPath(); g.ellipse(0, 62, 78, 7, 0, 0, 7); g.fill(); g.restore();
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 8 / s; g.shadowOffsetY = 3 / s;
+    g.save(); g.translate(-38, 4); g.rotate(-0.12); drawOneGlove(g, cat, cols, sk.pat, false); g.restore();
+    g.save(); g.translate(40, 6); g.rotate(0.14); drawOneGlove(g, cat, cols, sk.pat, true); g.restore();
+    g.restore();
+    g.fillStyle = rc; g.fillRect(0, H - Math.max(3, H * 0.035), W, Math.max(3, H * 0.035));
+  }
+
+  function isGloveArt(sk){
+    return Boolean(sk && (sk.glove || ['sport','hydra','driver','moto'].includes(sk.t)));
+  }
+
   function drawSkinIcon(canvas, sk, rarColor){
+    if (isGloveArt(sk)) { drawGloveIcon(canvas, sk, rarColor); return; }
     const g = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
     const rc = rarColor || '#4b8bff';
@@ -520,5 +706,5 @@ window.MS_ART = (function(){
     }
     g.restore();
   }
-  return { drawSkinIcon, drawWeaponSide, drawWeaponIcon, drawCaseArt, drawGrenadeArt, shade };
+  return { drawSkinIcon, drawWeaponSide, drawWeaponIcon, drawCaseArt, drawGrenadeArt, drawGloveIcon, shade };
 })();

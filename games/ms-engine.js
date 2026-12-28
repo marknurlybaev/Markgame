@@ -54,7 +54,7 @@
       v: 3, nick: 'Боец_' + Math.floor(100 + Math.random() * 900),
       ld: { 1:'usp', 2:'mp9', 3:'ak47', 4:'awp', 5:'bayonet' },
       eq: 'ak47', kills: 0, deaths: 0,
-      inv: [], eqSkins: {}, freeCaseUsed: false, paidCredits: 0, casesOpened: 0
+      inv: [], eqSkins: {}, eqGlove: null, freeCaseUsed: false, paidCredits: 0, casesOpened: 0
     };
     const r = Object.assign(def, s || {});
     r.ld = Object.assign({ 1:'usp', 2:'mp9', 3:'ak47', 4:'awp', 5:'bayonet' }, r.ld || {});
@@ -65,6 +65,11 @@
     window.MS_CASES.migrateCasesIntoSave(r);
     migrateKnifeSlot(r);
     if (typeof r.balance !== 'number' || !isFinite(r.balance)) r.balance = 0;
+    if (typeof r.eqGlove !== 'number') r.eqGlove = null;
+    if (typeof r.eqGlove === 'number') {
+      const gsk = window.MS_CASES.SKINS[r.eqGlove];
+      if (!gsk || !gsk.glove) r.eqGlove = null;
+    }
     return r;
   }
   // Knife ids: slot 5 stores engine ids (bayonet/karambit/pushdaggers/butterfly). Old saves may hold case model ids.
@@ -129,9 +134,32 @@
   }
   save();
 
+  function isGloveSkin(sk) {
+    return Boolean(sk && (sk.glove || (window.MS_CASES.isGloveSkin && window.MS_CASES.isGloveSkin(sk))));
+  }
+  function getEquippedGlove() {
+    const sid = SV.eqGlove;
+    if (typeof sid !== 'number') return null;
+    const sk = window.MS_CASES.SKINS[sid];
+    if (!sk || !sk.glove) return null;
+    if (!SV.inv.some(x => x.s === sid)) return null;
+    return { id: sk.id, cat: sk.cat, s: sk.s, name: sk.name, pat: sk.pat, cols: sk.col, col: sk.col };
+  }
+  function unequipGloves() {
+    SV.eqGlove = null;
+    save();
+    if (window.MS3D && window.MS3D.setGlove) window.MS3D.setGlove(null);
+  }
+
   function equipSkinById(sid) {
     const sk = window.MS_CASES.SKINS[Number(sid)];
     if (!sk) return null;
+    if (isGloveSkin(sk)) {
+      SV.eqGlove = sk.id;
+      save();
+      if (window.MS3D && window.MS3D.setGlove) window.MS3D.setGlove(getEquippedGlove());
+      return { sk, glove: true };
+    }
     const kid = skinKnifeId(sk);
     const wpId = kid || sk.mapWp;
     SV.eqSkins[wpId] = sk.id;
@@ -1775,7 +1803,7 @@
 
   function render3D(now) {
     if (window.MS3D) {
-      window.MS3D.renderFrame({ ME, WP, sk: getEquippedSkin(ME.wp), heldNade, VM, now, remotePlayers, localBots, tracers, sparks, impactDecals, nadeProj, nadeFx });
+      window.MS3D.renderFrame({ ME, WP, sk: getEquippedSkin(ME.wp), glove: getEquippedGlove(), heldNade, VM, now, remotePlayers, localBots, tracers, sparks, impactDecals, nadeProj, nadeFx });
       return;
     }
     if (!gl || !prog || !skyProg) return;
@@ -3603,36 +3631,57 @@
         '<div class="drop-title" style="color:' + rc + '">Выпало: ' + esc(sk.name) + (winItem.t ? ' ★ StatTrack' : '') + '</div>' +
         '<div class="drop-sub">' + esc(window.MS_CASES.RAR[sk.ri].n) + ' · ' + esc(wear) + ' · <span class="price-tag">' + fmtRub(sk.price) + '</span></div>' +
         '<div class="drop-actions">' +
-        '<button class="btn sm" id="equipDropBtn">Надеть в бой (' + esc(WP[sk.mapWp]?.n || sk.w) + ')</button>' +
+        '<button class="btn sm" id="equipDropBtn">' + (isGloveSkin(sk) ? 'Надеть перчатки' : ('Надеть в бой (' + esc(WP[sk.mapWp]?.n || sk.w) + ')')) + '</button>' +
         '<button class="btn sm ghost" id="closeRouletteBtn">Закрыть</button></div>';
       resBox.classList.remove('hidden');
       $('equipDropBtn').addEventListener('click', () => {
         const r = equipSkinById(sk.id); renderInventory(); renderLoadout();
-        toast(r && r.kid ? (WP[r.kid].n + ' надеты в слот 5 · скин «' + sk.s + '»') : 'Скин надет на ' + (WP[sk.mapWp]?.n || sk.w));
+        toast(r && r.glove ? ('Перчатки надеты: «' + sk.s + '»') : r && r.kid ? (WP[r.kid].n + ' надеты в слот 5 · скин «' + sk.s + '»') : 'Скин надет на ' + (WP[sk.mapWp]?.n || sk.w));
       });
       $('closeRouletteBtn').addEventListener('click', () => wrap.classList.add('hidden'));
     }, 3250);
   }
 
+  let invFilter = 'all';
+  function invMatchesFilter(sk) {
+    if (!sk) return false;
+    if (invFilter === 'gloves') return isGloveSkin(sk);
+    if (invFilter === 'knives') return Boolean(skinKnifeId(sk));
+    if (invFilter === 'guns') return !isGloveSkin(sk) && !skinKnifeId(sk);
+    return true;
+  }
   function renderInventory() {
     const grid = $('invGrid'), cnt = $('invCount');
     if (cnt) cnt.textContent = String(SV.inv.length);
     if (!grid) return;
+    document.querySelectorAll('#invFilters [data-inv]').forEach(b => b.classList.toggle('on', b.dataset.inv === invFilter));
+    const gloveNow = getEquippedGlove();
+    const gloveBar = $('gloveEquipBar');
+    if (gloveBar) {
+      gloveBar.innerHTML = gloveNow
+        ? ('Сейчас надеты: <b>' + esc(gloveNow.name) + '</b> <button class="btn xs ghost" id="unequipGlovesBtn" type="button">Снять перчатки</button>')
+        : 'Перчатки не надеты — используются стандартные тактические. Откройте «Кейс Перчаток» или выберите фильтр «Перчатки».';
+      const ub = $('unequipGlovesBtn');
+      if (ub) ub.addEventListener('click', () => { unequipGloves(); renderInventory(); renderLoadout(); toast('Стандартные тактические перчатки'); });
+    }
     if (!SV.inv.length) {
       grid.innerHTML = '<div class="empty-rooms">Инвентарь пуст. Откройте первый бесплатный кейс во вкладке «Кейсы»!</div>';
       return;
     }
-    grid.innerHTML = SV.inv.map((it, idx) => {
-      const sk = window.MS_CASES.SKINS[it.s];
-      if (!sk) return '';
+    const rows = SV.inv.map((it, idx) => ({ it, idx, sk: window.MS_CASES.SKINS[it.s] })).filter(x => invMatchesFilter(x.sk));
+    if (!rows.length) {
+      grid.innerHTML = '<div class="empty-rooms">В этой категории пока пусто.</div>';
+      return;
+    }
+    grid.innerHTML = rows.map(({ it, idx, sk }) => {
       const rc = window.MS_CASES.RAR[sk.ri].c;
-      const equipped = SV.eqSkins[skinKnifeId(sk) || sk.mapWp] === sk.id;
+      const equipped = isGloveSkin(sk) ? SV.eqGlove === sk.id : SV.eqSkins[skinKnifeId(sk) || sk.mapWp] === sk.id;
       return '<div class="inv-card ' + (equipped ? 'eq' : '') + '" style="--rc:' + rc + '" data-idx="' + idx + '">' +
         '<canvas width="320" height="190" data-sk="' + sk.id + '"></canvas>' +
         '<div class="inv-w">' + esc(sk.w) + '</div>' +
         '<div class="inv-s" style="color:' + rc + '">' + esc(sk.s) + '</div>' +
         '<div><span class="price-tag">' + fmtRub(sk.price) + '</span></div>' +
-        '<div class="inv-actions"><button class="btn xs ' + (equipped ? 'ghost' : '') + '" data-equip="' + sk.id + '" data-wp="' + sk.mapWp + '">' + (equipped ? 'Надет ✓' : 'Надеть в бой') + '</button>' +
+        '<div class="inv-actions"><button class="btn xs ' + (equipped ? 'ghost' : '') + '" data-equip="' + sk.id + '" data-wp="' + sk.mapWp + '">' + (equipped ? (isGloveSkin(sk) ? 'Снять' : 'Надет ✓') : (isGloveSkin(sk) ? 'Надеть перчатки' : 'Надеть в бой')) + '</button>' +
         '<button class="btn xs sell" data-sell="' + idx + '">Продать за ' + fmtRub(sk.price) + '</button></div></div>';
     }).join('');
     grid.querySelectorAll('canvas[data-sk]').forEach(c => {
@@ -3641,9 +3690,17 @@
     });
     grid.querySelectorAll('[data-equip]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const r = equipSkinById(Number(btn.dataset.equip));
+        const sid = Number(btn.dataset.equip);
+        const sk = window.MS_CASES.SKINS[sid];
+        if (isGloveSkin(sk) && SV.eqGlove === sid) {
+          unequipGloves(); renderInventory(); renderLoadout();
+          toast('Стандартные тактические перчатки');
+          return;
+        }
+        const r = equipSkinById(sid);
         renderInventory(); renderLoadout();
-        if (r && r.kid) toast(WP[r.kid].n + ' — в слоте 5 ✓ · скин «' + r.sk.s + '»');
+        if (r && r.glove) toast('Перчатки надеты: «' + r.sk.s + '»');
+        else if (r && r.kid) toast(WP[r.kid].n + ' — в слоте 5 ✓ · скин «' + r.sk.s + '»');
         else toast('Скин надет на ' + (WP[btn.dataset.wp]?.n || btn.dataset.wp));
       });
     });
@@ -3668,6 +3725,10 @@
     SV.balance = (SV.balance || 0) + (sk.price || 0);
     const key = skinKnifeId(sk) || sk.mapWp;
     if (SV.eqSkins[key] === sk.id && !SV.inv.some(x => x.s === sk.id)) delete SV.eqSkins[key];
+    if (isGloveSkin(sk) && SV.eqGlove === sk.id && !SV.inv.some(x => x.s === sk.id)) {
+      SV.eqGlove = null;
+      if (window.MS3D && window.MS3D.setGlove) window.MS3D.setGlove(null);
+    }
     if (upg.srcUid && it.uid === upg.srcUid) upg.srcUid = null;
     save();
     updateBalanceUI();
@@ -3680,8 +3741,8 @@
     if (!grid) return;
     const sel = $('shopWeapon');
     if (!shopInit && sel) {
-      const ids = [...new Set(window.MS_CASES.SKINS.map(x => skinKnifeId(x) || x.mapWp))];
-      sel.innerHTML = '<option value="">Все оружия</option>' + ids.map(id => '<option value="' + id + '">' + esc(WP[id]?.n || id) + '</option>').join('');
+      const ids = [...new Set(window.MS_CASES.SKINS.filter(x => !isGloveSkin(x)).map(x => skinKnifeId(x) || x.mapWp))];
+      sel.innerHTML = '<option value="">Все оружия</option><option value="gloves">Перчатки</option>' + ids.map(id => '<option value="' + id + '">' + esc(WP[id]?.n || id) + '</option>').join('');
       ['shopWeapon', 'shopSort', 'shopAfford'].forEach(id => $(id) && $(id).addEventListener('change', renderShop));
       shopInit = true;
     }
@@ -3689,7 +3750,7 @@
     const desc = $('shopSort') && $('shopSort').value === 'desc';
     const afford = $('shopAfford') && $('shopAfford').checked;
     const owner = mgIsOwner();
-    let list = window.MS_CASES.SKINS.filter(x => (!fw || (skinKnifeId(x) || x.mapWp) === fw) && (!afford || owner || x.price <= (SV.balance || 0)));
+    let list = window.MS_CASES.SKINS.filter(x => (!fw || (fw === 'gloves' ? isGloveSkin(x) : (!isGloveSkin(x) && (skinKnifeId(x) || x.mapWp) === fw))) && (!afford || owner || x.price <= (SV.balance || 0)));
     list = list.slice().sort((a, b) => desc ? b.price - a.price : a.price - b.price);
     grid.innerHTML = list.map(sk => {
       const rc = window.MS_CASES.RAR[sk.ri].c;
@@ -3737,7 +3798,17 @@
     '<div class="ld-slot ld-nades"><label>Гранаты · G / 6–0 · по одной каждого типа, пополняются при возрождении</label><div class="ld-cards">' +
     [['he','#4b5a34'],['flash','#8b929c'],['molotov','#9a5a16'],['decoy','#3f5b78'],['smoke','#5b6670']].map(([k]) =>
       '<div class="ld-card nade"><canvas width="300" height="170" data-nadeart="' + k + '"></canvas><div class="ld-name">' + NADE_INFO[k].n + '</div><div class="ld-skin">' + NADE_INFO[k].key + '</div></div>').join('') +
-    '</div></div>';
+    '</div></div>' +
+    (function(){
+      const gsk = getEquippedGlove() ? window.MS_CASES.SKINS[SV.eqGlove] : null;
+      return '<div class="ld-slot"><label>Перчатки</label><div class="ld-cards">' +
+        '<button type="button" class="ld-card' + (!gsk ? ' on' : '') + '" data-glove="none">' +
+        '<canvas width="300" height="170" data-gloveart="default"></canvas>' +
+        '<div class="ld-name">Тактические' + (!gsk ? ' <span class="ld-on">✓ в бою</span>' : '') + '</div>' +
+        '<div class="ld-skin">Стандарт</div></button>' +
+        (gsk ? '<button type="button" class="ld-card on" data-glove="' + gsk.id + '"><canvas width="300" height="170" data-sk="' + gsk.id + '"></canvas><div class="ld-name">' + esc(gsk.w) + ' <span class="ld-on">✓ в бою</span></div><div class="ld-skin">' + esc(gsk.s) + '</div></button>' : '') +
+        '</div></div>';
+    })();
     box.querySelectorAll('canvas[data-ldwp]').forEach(c => {
       const id = c.dataset.ldwp;
       const sid = SV.eqSkins[id];
@@ -3746,6 +3817,17 @@
       if (window.MS_ART) window.MS_ART.drawSkinIcon(c, { t: model, col: sk ? sk.col : undefined, pat: sk ? sk.pat : 'grad' }, sk ? window.MS_CASES.RAR[sk.ri].c : '#38bdf8');
     });
     box.querySelectorAll('canvas[data-nadeart]').forEach(c => { if (window.MS_ART && window.MS_ART.drawGrenadeArt) window.MS_ART.drawGrenadeArt(c, c.dataset.nadeart); });
+    box.querySelectorAll('canvas[data-sk]').forEach(c => { const sk = window.MS_CASES.SKINS[Number(c.dataset.sk)]; if (sk) window.MS_CASES.drawSkinIcon(c, sk); });
+    box.querySelectorAll('canvas[data-gloveart]').forEach(c => {
+      if (window.MS_ART && window.MS_ART.drawGloveIcon) window.MS_ART.drawGloveIcon(c, { t:'sport', cat:'default', col:['#1f2937','#334155','#94a3b8'], pat:'tactical' }, '#38bdf8');
+    });
+    box.querySelectorAll('.ld-card[data-glove]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.glove === 'none') unequipGloves();
+        else equipSkinById(Number(btn.dataset.glove));
+        renderLoadout(); renderInventory();
+      });
+    });
     box.querySelectorAll('.ld-card[data-wp]').forEach(btn => {
       btn.addEventListener('click', () => {
         const sl = Number(btn.dataset.slot);
@@ -3834,7 +3916,7 @@
         if (eb) eb.addEventListener('click', () => {
           const r = equipSkinById(upg.lastResult.sid);
           renderInventory(); renderLoadout();
-          toast(r && r.kid ? WP[r.kid].n + ' надеты в слот 5 ✓' : 'Скин надет');
+          toast(r && r.glove ? 'Перчатки надеты' : r && r.kid ? WP[r.kid].n + ' надеты в слот 5 ✓' : 'Скин надет');
         });
       } else { res.className = 'upg-result'; res.innerHTML = ''; }
     }
@@ -3968,6 +4050,7 @@
     $('nickInput').addEventListener('change', syncNick);
 
     document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.querySelectorAll('#invFilters [data-inv]').forEach(b => b.addEventListener('click', () => { invFilter = b.dataset.inv; renderInventory(); }));
     $('refreshRoomsBtn').addEventListener('click', () => sendWS({ type: 'list_rooms' }));
 
     $('quickPlayBtn').addEventListener('click', () => {
@@ -4061,9 +4144,22 @@
       nade(kind) { selectNade(kind); tryThrowHeld(); return { heldNade, belt: Object.assign({}, nadeBelt) }; },
       giveNades() { refillNades(); },
       addSkin(wpId, sid) { SV.eqSkins[wpId] = sid; save(); },
+      giveGlove(sid) {
+        const sk = window.MS_CASES.SKINS[Number(sid)];
+        if (!sk || !sk.glove) return null;
+        SV.inv.unshift({ s: sk.id, w: 0, t: 0, uid: 'test_' + Date.now().toString(36) });
+        SV.eqGlove = sk.id; save();
+        if (window.MS3D && window.MS3D.setGlove) window.MS3D.setGlove(getEquippedGlove());
+        return getEquippedGlove();
+      },
+      gloveByName(name) {
+        const sk = window.MS_CASES.SKINS.find(x => x.glove && (x.s === name || x.cat === name));
+        return sk ? sk.id : null;
+      },
+      equippedGlove: () => getEquippedGlove(),
       look(yaw, pitch) { ME.yaw = yaw; ME.pitch = pitch; },
       nadeState: () => ({ proj: nadeProj.length, fx: nadeFx.map(f => f.kind), belt: Object.assign({}, nadeBelt), heldNade, flash: flashBlind, haze: smokeHaze, bots: localBots.map(b => Math.round(b.hp)) }),
-      state: () => ({ wp: ME.wp, ld: Object.assign({}, SV.ld), knifeSel: SV.knifeSel, heldNade, crouch: ME.crouch, crouchToggle, eyeK: ME.eyeK || 0, inspect: VM.inspectAt >= 0, drawT: VM.drawT, balance: SV.balance, inv: SV.inv.length, alive: ME.alive }),
+      state: () => ({ wp: ME.wp, ld: Object.assign({}, SV.ld), knifeSel: SV.knifeSel, heldNade, crouch: ME.crouch, crouchToggle, eyeK: ME.eyeK || 0, inspect: VM.inspectAt >= 0, drawT: VM.drawT, balance: SV.balance, inv: SV.inv.length, alive: ME.alive, eqGlove: SV.eqGlove }),
       getState: () => ({ freeCaseUsed: SV.freeCaseUsed, paidCredits: SV.paidCredits, invLen: SV.inv.length, mapCount: window.MS_MAPS.LIST.length }),
       gfx: () => ({ canvas: [glc.width, glc.height], hud: [hudc.width, hudc.height], css: [window.innerWidth, window.innerHeight], dpr: window.devicePixelRatio, tex: texStats, antialias: gl ? gl.getContextAttributes().antialias : null, map: currentMap.id })
     };
