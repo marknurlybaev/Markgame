@@ -339,6 +339,19 @@ window.MS_MAPS = (function(){
       build() {
         const b = [];
         addPerimeter(b, 28, 7, 'wall');
+        // Open steel roof trusses and service lamps give the warehouse a readable industrial ceiling.
+        for (let i = 0; i < 8; i++) {
+          const z = -25 + i * 7;
+          b.push(B(0, 6.44, z, 57.6, 0.22, 0.26, 'metal', false));
+        }
+        for (let i = 0; i < 8; i++) {
+          const x = -25 + i * 7;
+          b.push(B(x, 6.24, 0, 0.22, 0.42, 54.4, 'metal', false));
+        }
+        for (const x of [-14, 0, 14]) for (const z of [-15, 5, 20]) {
+          const lamp = B(x, 5.98, z, 1.55, 0.10, 0.36, 'metal', false);
+          lamp.lamp = true; b.push(lamp);
+        }
         b.push(B(0, 0, 0, 4.2, 3.2, 10, 'accent'));
         b.push(B(-9, 0, -6, 3.6, 3.2, 8.5, 'accent2'));
         b.push(B(9, 0, 6, 3.6, 3.2, 8.5, 'accent2'));
