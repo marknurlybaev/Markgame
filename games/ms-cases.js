@@ -18,10 +18,10 @@ window.MS_CASES = (function(){
   const ST_CHANCE = 0.1, ST_MULT = 1.5;
 
   const MODELS = {
-    glock:'Glock-18', usp:'USP-S', p250:'P250', deagle:'Desert Eagle', fiveseven:'Five-SeveN',
+    glock:'Glock-18', usp:'USP-S', p250:'P250', deagle:'Desert Eagle', fiveseven:'Five-SeveN', makarov:'Пистолет Макарова',
     mp9:'MP9', mac10:'MAC-10', ump45:'UMP-45', p90:'P90', nova:'Nova',
-    ak47:'AK-47', m4a4:'M4A4', m4a1s:'M4A1-S', galil:'Galil AR', famas:'FAMAS',
-    awp:'AWP', ssg08:'SSG 08',
+    ak47:'АВМ', m4a1s:'M4A1-S', galil:'Galil AR', famas:'FAMAS',
+    awp:'AWP', ssg08:'Скаут',
     karambit:'Керамбит', butterfly:'Нож-бабочка', m9:'Штык-нож M9', bowie:'Нож Боуи', daggers:'Тычковые ножи', navaja:'Наваха', skeleton:'Скелетный нож', fairbairn:'Фэрберна — Сайкса', kris:'Крис', kabar:'KA-BAR',
     sport:'Спортивные перчатки', hydra:'Перчатки «Гидра»', driver:'Водительские перчатки', moto:'Мотоциклетные перчатки'
   };
@@ -29,9 +29,9 @@ window.MS_CASES = (function(){
 
   // Map every case model to an equippable Mark Strike weapon id
   const WEAPON_MAP = {
-    glock:'glock', usp:'usp', p250:'usp', deagle:'deagle', fiveseven:'fiveseven',
+    glock:'glock', usp:'usp', p250:'usp', deagle:'deagle', fiveseven:'fiveseven', makarov:'makarov',
     mp9:'mp9', mac10:'mac10', ump45:'mp5', p90:'p90', nova:'nova',
-    ak47:'ak47', m4a4:'m4a4', m4a1s:'m4a1s', galil:'ak47', famas:'famas',
+    ak47:'ak47', m4a1s:'m4a1s', galil:'ak47', famas:'famas',
     awp:'awp', ssg08:'ssg08',
     karambit:'karambit', butterfly:'butterfly', m9:'bayonet', bowie:'bayonet', daggers:'pushdaggers', navaja:'navaja', skeleton:'skeleton', fairbairn:'fairbairn', kris:'kris', kabar:'kabar',
     sport:'gloves', hydra:'gloves', driver:'gloves', moto:'gloves'
@@ -50,7 +50,7 @@ window.MS_CASES = (function(){
       gray:[['glock','Синяя дымка','waves','#1d4ed8','#60a5fa','#0b1b4d',25],['mac10','Электрон','stripes','#0ea5e9','#082f49','#7dd3fc',22],['nova','Полутон','dots','#334155','#64748b','#94a3b8',20]],
       blue:[['ssg08','Ледяной импульс','grad','#22d3ee','#1e40af','#a5f3fc',110],['mp9','Микросхема','neon','#0b1220','#00f0ff','#3b82f6',100],['p250','Кибер-сота','hex','#0891b2','#67e8f9','#164e63',95]],
       purple:[['famas','Лиловый импульс','waves','#7c3aed','#00f0ff','#1e1b4b',420],['p90','Лазерная сетка','hex','#4c1d95','#c084fc','#00f0ff',380],['usp','Фиолетовый заряд','neon','#1a0b2e','#a35bff','#00f0ff',400]],
-      pink:[['awp','Фиолетовая дымка','grad','#f0abfc','#7c3aed','#00f0ff',1900],['m4a4','Розовый неон','neon','#2a0a3a','#ff00e6','#00f0ff',1700]],
+        pink:[['awp','Фиолетовая дымка','grad','#f0abfc','#7c3aed','#00f0ff',1900],['m4a1s','Розовый неон','neon','#2a0a3a','#ff00e6','#00f0ff',1700]],
       red:[['ak47','Неоновая волна','waves','#1e1b4b','#ff0055','#00f0ff',7500],['m4a1s','Алый контур','neon','#12000a','#ff3b3b','#00f0ff',6500]],
       gold:[['butterfly','Неоновый блик','neon','#06101a','#00f0ff','#ff00e6',30000],['karambit','Лазурный перелив','fade','#00f0ff','#7c3aed','#ff00e6',36000],['daggers','Огни мегаполиса','shards','#0b1030','#7c3aed','#00f0ff',26000]]
     }},
@@ -59,13 +59,13 @@ window.MS_CASES = (function(){
       blue:[['galil','Воронка','waves','#0f766e','#5eead4','#134e4a',150],['ssg08','Бирюзовый штиль','grad','#14b8a6','#0f4c5c','#99f6e4',170],['fiveseven','Прибой','scales','#0e7490','#67e8f9','#083344',140]],
       purple:[['mp9','Грозовой фронт','neon','#111827','#fde047','#60a5fa',650],['famas','Око бури','waves','#6d28d9','#4de1c1','#1e1b4b',720],['usp','Ураганный ветер','shards','#0ea5e9','#e0f2fe','#075985',680]],
       pink:[['ak47','Тайфун','waves','#db2777','#4de1c1','#500724',3200],['deagle','Разряд','neon','#1f1235','#fde047','#f472b6',2800]],
-      red:[['awp','Эпицентр','flame','#ef4444','#7f1d1d','#fde68a',12000],['m4a4','Красный циклон','waves','#dc2626','#fb7185','#450a0a',10500]],
+        red:[['awp','Эпицентр','flame','#ef4444','#7f1d1d','#fde68a',12000],['m4a1s','Красный циклон','waves','#dc2626','#fb7185','#450a0a',10500]],
       gold:[['karambit','Шторм','grad','#4de1c1','#1e3a8a','#fde047',55000],['m9','Грозовой','neon','#0b1220','#60a5fa','#fde047',42000],['daggers','Белая вспышка','fade','#ffffff','#4de1c1','#1d4ed8',48000]]
     }},
     { id:'bastion', name:'Кейс Бастион', color:'#ff4d6d', k:3.1, items:{
       gray:[['glock','Серый металл','grad','#6b7280','#374151','#9ca3af',80],['galil','Броня','hex','#4b5563','#9ca3af','#1f2937',70],['nova','Окоп','camo','#4d5a3a','#6b7a4f','#2b3320',65]],
       blue:[['ssg08','Хаки','camo','#556b2f','#8a9a5b','#2f3b1a',280],['famas','Бастион','hex','#1d4ed8','#93c5fd','#1e3a8a',300],['p250','Красный сигнал','stripes','#be123c','#111111','#fda4af',260]],
-      purple:[['m4a4','Кровавая броня','scales','#9f1239','#fb7185','#4c0519',1200],['mac10','Чёрный щит','hex','#111827','#a855f7','#6d28d9',1100],['p90','Осада','stripes','#7c3aed','#1e1b4b','#ddd6fe',1300]],
+        purple:[['m4a1s','Кровавая броня','scales','#9f1239','#fb7185','#4c0519',1200],['mac10','Чёрный щит','hex','#111827','#a855f7','#6d28d9',1100],['p90','Осада','stripes','#7c3aed','#1e1b4b','#ddd6fe',1300]],
       pink:[['ak47','Алый штурм','flame','#e11d48','#4c0519','#fda4af',5200],['awp','Пурпурный бастион','shards','#c026d3','#4a044e','#f0abfc',5800]],
       red:[['m4a1s','Золотой гарнизон','hex','#dc2626','#fbbf24','#450a0a',22000],['usp','Алая полоса','stripes','#ef4444','#111111','#fca5a5',18000]],
       gold:[['bowie','Багровый закат','fade','#ff4d6d','#ffb02e','#7a2cff',90000],['m9','Алая вуаль','grad','#ff4d6d','#7f1d1d','#ffd1dc',105000],['butterfly','Цитадель','hex','#450a0a','#ff4d6d','#fbbf24',80000]]
@@ -74,7 +74,7 @@ window.MS_CASES = (function(){
       gray:[['fiveseven','Дымка','waves','#6b6f85','#a0a4bd','#3a3d52',150],['ump45','Пепел','dots','#4b4f63','#8a8fa8','#2a2d3d',140],['ssg08','Сажа','grad','#3a3d52','#14151f','#8a8fa8',135]],
       blue:[['nova','Лиловый осколок','shards','#5b4bb7','#b3a7ff','#2a1f6b',520],['galil','Привидение','waves','#4338ca','#a5b4fc','#1e1b4b',560],['glock','Эктоплазма','neon','#0f0a24','#7cffd4','#b388ff',500]],
       purple:[['p90','Полтергейст','neon','#1a0b2e','#b388ff','#ff7bd0',2300],['famas','Лунный свет','grad','#c4b5fd','#5b21b6','#f5f3ff',2500],['mp9','Склеп','hex','#1e1b4b','#8b5cf6','#c4b5fd',2200]],
-      pink:[['m4a4','Призрачный огонь','flame','#8b5cf6','#3b0764','#e9d5ff',10500],['deagle','Дух','scales','#d946ef','#701a75','#f5d0fe',9000]],
+        pink:[['m4a1s','Призрачный огонь','flame','#8b5cf6','#3b0764','#e9d5ff',10500],['deagle','Дух','scales','#d946ef','#701a75','#f5d0fe',9000]],
       red:[['awp','Мрак','neon','#0b0014','#ff3b3b','#b388ff',42000],['ak47','Багровая тьма','flame','#7f1d1d','#000000','#ef4444',38000]],
       gold:[['karambit','Эфир','fade','#b388ff','#00f0ff','#ffffff',180000],['daggers','Предрассветный','neon','#0b0014','#b388ff','#ff00e6',160000],['butterfly','Белая лилия','grad','#ffffff','#b388ff','#4c1d95',200000]]
     }},
@@ -124,6 +124,29 @@ window.MS_CASES = (function(){
     }));
   });
 
+  // Add the new pistol after the legacy catalog is built so existing numeric skin IDs stay unchanged.
+  const MAKAROV_SKINS = [
+    { ci:'sklad',  ri:'gray',   s:'Пыльный склад',    pat:'camo',  col:['#303841','#8c7451','#161c22'], base:12,   price:25 },
+    { ci:'neon',   ri:'blue',   s:'Синий импульс',    pat:'neon',  col:['#071a35','#11b8e8','#82eaff'], base:60,   price:180 },
+    { ci:'typhoon',ri:'purple', s:'Бирюзовый вихрь',  pat:'waves', col:['#063a43','#1bd1bd','#b6fff2'], base:420,  price:1250 },
+    { ci:'bastion',ri:'red',    s:'Красный призрак',  pat:'flame', col:['#27080d','#ef3340','#ffd166'], base:2200, price:8800 }
+  ];
+  MAKAROV_SKINS.forEach(d => {
+    const ci = CASES.findIndex(cs => cs.id === d.ci);
+    const cs = CASES[ci];
+    const ri = RAR.findIndex(r => r.k === d.ri);
+    if (!cs || ri < 0) return;
+    const sk = {
+      id: SKINS.length, ci, ri, t:'makarov', w:MODELS.makarov, s:d.s, pat:d.pat,
+      col:d.col, base:d.base, wt:1, mapWp:'makarov', glove:false, cat:null,
+      price:d.price
+    };
+    sk.name = sk.w + ' | ' + sk.s;
+    SKINS.push(sk);
+    cs.list.push(sk);
+    cs.byR[ri].push(sk);
+  });
+
   function rollCase(cs) {
     const weights = RAR.map((r, i) => cs.byR[i].length ? r.p : 0);
     const total = weights.reduce((a, b) => a + b, 0);
@@ -165,7 +188,7 @@ window.MS_CASES = (function(){
 
     const isGlove = isGloveSkin(sk);
     const isKnife = ['karambit','butterfly','m9','bowie','daggers','navaja','skeleton','fairbairn','kris','kabar'].includes(sk.t);
-    const isPistol = ['glock','usp','p250','deagle','fiveseven'].includes(sk.t);
+    const isPistol = ['glock','usp','p250','deagle','fiveseven','makarov'].includes(sk.t);
     const isSniper = ['awp','ssg08'].includes(sk.t);
 
     g.fillStyle = grd;
