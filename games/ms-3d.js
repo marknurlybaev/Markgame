@@ -303,6 +303,9 @@ window.MS3D = (function () {
       sparkMat: new T.MeshBasicMaterial({ color: 0xffb347 }),
       bloodSparkMat: new T.MeshBasicMaterial({ color: 0xff4040 }),
       decalMat: new T.MeshBasicMaterial({ color: 0x0a0b0e, transparent: true, opacity: 0.72, depthWrite: false }),
+      wallTrim: new T.MeshStandardMaterial({ color: 0x46505a, metalness: 0.34, roughness: 0.52, bumpMap: metalBump, bumpScale: 0.0016 }),
+      doorHandle: new T.MeshStandardMaterial({ color: 0xc4ced8, metalness: 0.88, roughness: 0.22, bumpMap: metalBump, bumpScale: 0.001 }),
+      lamp: new T.MeshStandardMaterial({ color: 0xffebc3, emissive: 0xffc66d, emissiveIntensity: 1.8, roughness: 0.3 }),
       smokeMat: new T.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.95, metalness: 0.0, transparent: true, opacity: 0.86 }),
       fireMat: new T.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.82, blending: T.AdditiveBlending, depthWrite: false }),
       fireCoreMat: new T.MeshBasicMaterial({ color: 0xffe57f, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false })
@@ -537,19 +540,80 @@ window.MS3D = (function () {
     for (const b of boxes) {
       const rx = Math.max(1, Math.round((Math.max(b.w, b.d) / 3.2) * 2) / 2);
       const ry = Math.max(1, Math.round((b.h / 3.2) * 2) / 2);
-      const boxMat = getBoxMat(b.tex, rx, ry);
+      const boxMat = b.lamp ? sharedMats.lamp : getBoxMat(b.tex, rx, ry);
       if (b.door) {
+        const frame = new T.Group();
+        frame.position.set(b.x, b.y, b.z);
+        for (const side of [-1, 1]) {
+          const post = new T.Mesh(new T.BoxGeometry(0.105, b.h + 0.12, b.d + 0.10), sharedMats.wallTrim);
+          post.position.x = side * (b.w / 2 + 0.025); frame.add(post);
+        }
+        const lintel = new T.Mesh(new T.BoxGeometry(b.w + 0.15, 0.11, b.d + 0.10), sharedMats.wallTrim);
+        lintel.position.y = b.h / 2 + 0.015; frame.add(lintel); mapGroup.add(frame);
         const hinge = new T.Group();
         hinge.position.set(b.x - b.w / 2, b.y, b.z);
+        const leaf = new T.Group(); leaf.position.x = b.w / 2;
         const panel = new T.Mesh(new T.BoxGeometry(b.w, b.h, b.d), boxMat);
-        panel.position.x = b.w / 2;
-        panel.castShadow = true; panel.receiveShadow = true;
-        hinge.add(panel); mapGroup.add(hinge); doorMeshes.set(b.door, hinge);
+        panel.castShadow = true; panel.receiveShadow = true; leaf.add(panel);
+        for (const side of [-1, 1]) {
+          const face = side * (b.d / 2 + 0.012);
+          const inset = new T.Mesh(new T.BoxGeometry(b.w * 0.72, b.h * 0.72, 0.018), sharedMats.wallTrim);
+          inset.position.set(0, 0.01, face); leaf.add(inset);
+          const grip = new T.Mesh(new T.CylinderGeometry(0.009, 0.009, 0.13, 14), sharedMats.doorHandle);
+          grip.position.set(b.w * 0.32, -0.025, side * (b.d / 2 + 0.035)); leaf.add(grip);
+          for (const yy of [-0.082, 0.032]) {
+            const foot = new T.Mesh(new T.SphereGeometry(0.012, 10, 8), sharedMats.doorHandle);
+            foot.position.set(b.w * 0.32, yy, side * (b.d / 2 + 0.035)); leaf.add(foot);
+          }
+          const plate = new T.Mesh(new T.BoxGeometry(0.055, 0.19, 0.012), sharedMats.darkSteel);
+          plate.position.set(b.w * 0.32, -0.02, side * (b.d / 2 + 0.022)); leaf.add(plate);
+        }
+        for (let i = 0; i < 3; i++) {
+          const hingePin = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.20, 12), sharedMats.doorHandle);
+          hingePin.position.set(-b.w / 2 - 0.012, -b.h * 0.32 + i * b.h * 0.32, 0); hinge.add(hingePin);
+        }
+        hinge.add(leaf); mapGroup.add(hinge); doorMeshes.set(b.door, hinge);
       } else {
         const mesh = new T.Mesh(new T.BoxGeometry(b.w, b.h, b.d), boxMat);
         mesh.position.set(b.x, b.y, b.z);
         mesh.castShadow = true; mesh.receiveShadow = true;
         mapGroup.add(mesh);
+        if (b.lamp) {
+          const glow = new T.PointLight(0xffd49a, 1.25, 15, 1.75);
+          glow.position.set(b.x, b.y - 0.22, b.z); mapGroup.add(glow);
+        }
+      }
+
+      // Long poured-concrete perimeter walls gain real expansion joints and steel reveal strips.
+      if (b.tex === 'wall' && b.h >= 5 && Math.max(b.w, b.d) >= 12) {
+        const alongX = b.w >= b.d, span = alongX ? b.w : b.d;
+        for (const side of [-1, 1]) {
+          const face = alongX
+            ? new T.Vector3(b.x, b.y, b.z + side * (b.d / 2 + 0.012))
+            : new T.Vector3(b.x + side * (b.w / 2 + 0.012), b.y, b.z);
+          const count = Math.max(2, Math.floor(span / 5.2));
+          for (let i = 1; i < count; i++) {
+            const offset = -span / 2 + span * i / count;
+            const seam = new T.Mesh(alongX ? new T.BoxGeometry(0.038, b.h - 0.12, 0.018) : new T.BoxGeometry(0.018, b.h - 0.12, 0.038), sharedMats.wallTrim);
+            seam.position.copy(face);
+            if (alongX) seam.position.x += offset; else seam.position.z += offset;
+            mapGroup.add(seam);
+          }
+          for (const t of [0.24, 0.52, 0.80]) {
+            const seamY = b.y - b.h / 2 + b.h * t;
+            const seam = new T.Mesh(alongX ? new T.BoxGeometry(span - 0.08, 0.026, 0.018) : new T.BoxGeometry(0.018, 0.026, span - 0.08), sharedMats.wallTrim);
+            seam.position.set(face.x, seamY, face.z); mapGroup.add(seam);
+          }
+          for (let i = 1; i < count; i++) {
+            const offset = -span / 2 + span * i / count;
+            for (const t of [0.24, 0.80]) {
+              const bolt = new T.Mesh(new T.SphereGeometry(0.026, 10, 8), sharedMats.doorHandle);
+              bolt.position.copy(face); bolt.position.y = b.y - b.h / 2 + b.h * t;
+              if (alongX) bolt.position.x += offset; else bolt.position.z += offset;
+              mapGroup.add(bolt);
+            }
+          }
+        }
       }
 
       // Architectural top trim cap on medium/low cover boxes for extra crispness
@@ -1417,7 +1481,17 @@ window.MS3D = (function () {
       }
       const r0 = rf[i];
       addFingerChain(g, pts, [r0, r0 * 0.96, r0 * 0.90, r0 * 0.82], true);
+      const padMat = cat === 'moto' ? sharedMats.gloveShell : cat === 'sport' ? sharedMats.gloveAccent : sharedMats.glovePad;
+      const knuckle = pts[1], radial = Math.hypot(knuckle[0], knuckle[1]) || 1;
+      const pad = hSphere(g, padMat, knuckle[0] + knuckle[0] / radial * r0 * 0.42, knuckle[1] + knuckle[1] / radial * r0 * 0.42, knuckle[2], r0 * 1.14, r0 * 0.68, r0 * 0.72, 12);
+      pad.lookAt(knuckle[0] * 2, knuckle[1] * 2, knuckle[2]);
     }
+
+    // A stitched retention band keeps the glove cuff and sleeve joint visually readable.
+    const cuff = new T.Mesh(new T.TorusGeometry(0.0235, 0.0022, 8, 20), sharedMats.stitch);
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.set((side < 0 ? -1 : 1) * P.wrist[0] * 0.72, P.wrist[1] * 0.72, P.wrist[2] * 0.62);
+    g.add(cuff);
 
     // Thumb (two phalanges)
     const th = P.thumb;
@@ -1459,6 +1533,24 @@ window.MS3D = (function () {
     fg.add(core);
     fg.visible = false;
     return fg;
+  }
+
+  function addRoundedPart(parent, w, h, d, radius, mat, x, y, z, rx, ry, rz) {
+    const edge = Math.max(0.0007, Math.min(radius, w * 0.20, h * 0.20, d * 0.24));
+    const hw = Math.max(0.001, w / 2 - edge), hh = Math.max(0.001, h / 2 - edge);
+    const cr = Math.max(0.0005, Math.min(edge * 0.62, hw * 0.45, hh * 0.45));
+    const shape = new T.Shape();
+    shape.moveTo(-hw + cr, -hh); shape.lineTo(hw - cr, -hh); shape.quadraticCurveTo(hw, -hh, hw, -hh + cr);
+    shape.lineTo(hw, hh - cr); shape.quadraticCurveTo(hw, hh, hw - cr, hh);
+    shape.lineTo(-hw + cr, hh); shape.quadraticCurveTo(-hw, hh, -hw, hh - cr);
+    shape.lineTo(-hw, -hh + cr); shape.quadraticCurveTo(-hw, -hh, -hw + cr, -hh); shape.closePath();
+    const depth = Math.max(0.001, d - edge * 2);
+    const geo = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: edge, bevelSize: edge, bevelSegments: 3, curveSegments: 5, steps: 1 });
+    geo.translate(0, 0, -depth / 2);
+    const mesh = new T.Mesh(geo, mat);
+    mesh.position.set(x || 0, y || 0, z || 0);
+    if (rx) mesh.rotation.x = rx; if (ry) mesh.rotation.y = ry; if (rz) mesh.rotation.z = rz;
+    parent.add(mesh); return mesh;
   }
 
   function buildWeapon3D(wpId, sk, heldNade) {
@@ -1791,7 +1883,7 @@ window.MS3D = (function () {
       const slideH = big ? 0.044 : 0.036;
       const slideW = big ? 0.036 : 0.030;
       const slide = new T.Group();
-      addPart(slide, new T.BoxGeometry(slideW, slideH, slideLen), slideMat, 0, 0.022, -0.04);
+      addRoundedPart(slide, slideW, slideH, slideLen, 0.006, slideMat, 0, 0.022, -0.04);
       // Slide serrations
       for (let i = 0; i < 6; i++) {
         addPart(slide, new T.BoxGeometry(slideW + 0.002, slideH * 0.65, 0.004), sharedMats.darkSteel, 0, 0.021, 0.035 - i * 0.009);
@@ -1809,7 +1901,7 @@ window.MS3D = (function () {
       vmBolt = slide;
 
       // Lower frame + underbarrel rail
-      addPart(pg, new T.BoxGeometry(slideW * 0.92, 0.022, slideLen * 0.92), sharedMats.polymer, 0, -0.002, -0.032);
+      addRoundedPart(pg, slideW * 0.92, 0.022, slideLen * 0.92, 0.004, sharedMats.polymer, 0, -0.002, -0.032);
       // Barrel
       addCylZ(pg, big ? 0.012 : 0.0085, big ? 0.012 : 0.0085, slideLen + 0.02, sharedMats.darkSteel, 0, 0.020, -0.05, 14);
       let muzZ = -0.04 - slideLen / 2 - 0.02;
@@ -1819,7 +1911,7 @@ window.MS3D = (function () {
         muzZ -= 0.16;
       }
       // Pistol grip
-      addPart(pg, new T.BoxGeometry(0.028, 0.105, 0.046), sharedMats.polymer, 0, -0.056, 0.036, 0.24, 0, 0);
+      addRoundedPart(pg, 0.028, 0.105, 0.046, 0.005, sharedMats.polymer, 0, -0.056, 0.036, 0.24, 0, 0);
       // Trigger guard
       addPart(pg, new T.BoxGeometry(0.012, 0.006, 0.048), sharedMats.polymer, 0, -0.034, -0.008);
       addPart(pg, new T.BoxGeometry(0.006, 0.020, 0.006), sharedMats.chrome, 0, -0.020, 0.004, 0.25, 0, 0);
@@ -1863,9 +1955,9 @@ window.MS3D = (function () {
     const recLen = isLMG ? 0.34 : isSniper ? 0.30 : isSMG ? 0.24 : 0.28;
     const recH = isLMG ? 0.082 : isP90 ? 0.068 : 0.062;
     const recW = isLMG ? 0.068 : 0.048;
-    addPart(wg, new T.BoxGeometry(recW, recH, recLen), recMat, 0, 0.02, 0.0);
-    // Beveled dust cover / upper receiver
-    addPart(wg, new T.BoxGeometry(recW * 0.86, 0.018, recLen * 0.94), sharedMats.darkSteel, 0, 0.02 + recH / 2 + 0.006, 0.0);
+    addRoundedPart(wg, recW, recH, recLen, 0.009, recMat, 0, 0.02, 0.0);
+    // Chamfered dust cover and upper receiver catch the scene lights along their edges.
+    addRoundedPart(wg, recW * 0.86, 0.018, recLen * 0.94, 0.004, sharedMats.darkSteel, 0, 0.02 + recH / 2 + 0.006, 0.0);
     // Ejection port + metallic bolt carrier (animated on fire!)
     addPart(wg, new T.BoxGeometry(0.010, 0.020, 0.064), sharedMats.darkSteel, recW / 2 - 0.002, 0.030, -0.02);
     const bolt = new T.Group();
@@ -1874,9 +1966,23 @@ window.MS3D = (function () {
     wg.add(bolt);
     vmBolt = bolt;
 
+    // Stamped side plates, pins and selector hardware break up the receiver silhouette.
+    for (const side of [-1, 1]) {
+      addRoundedPart(wg, 0.006, recH * 0.58, recLen * 0.48, 0.002, sharedMats.darkSteel, side * (recW / 2 + 0.002), 0.020, -0.018);
+      for (const z of [-0.095, -0.015, 0.067]) {
+        const pin = new T.Mesh(new T.SphereGeometry(0.0032, 10, 8), sharedMats.chrome);
+        pin.position.set(side * (recW / 2 + 0.006), 0.020, z); wg.add(pin);
+      }
+      if (isAK) {
+        const selector = new T.Mesh(new T.BoxGeometry(0.008, 0.038, 0.010), sharedMats.gunmetal);
+        selector.position.set(side * (recW / 2 + 0.009), -0.006, 0.070); selector.rotation.z = side * -0.24; wg.add(selector);
+        addRoundedPart(wg, 0.012, 0.012, 0.035, 0.0025, sharedMats.darkSteel, side * (recW / 2 + 0.010), 0.001, 0.073, 0, 0, -0.24);
+      }
+    }
+
     // 2. Stock
-    addPart(wg, new T.BoxGeometry(0.038, 0.062, 0.20), stockMat, 0, 0.002, recLen / 2 + 0.095, -0.06, 0, 0);
-    addPart(wg, new T.BoxGeometry(0.042, 0.075, 0.018), sharedMats.polymer, 0, -0.002, recLen / 2 + 0.195);
+    addRoundedPart(wg, 0.038, 0.062, 0.20, 0.008, stockMat, 0, 0.002, recLen / 2 + 0.095, -0.06, 0, 0);
+    addRoundedPart(wg, 0.042, 0.075, 0.018, 0.006, sharedMats.polymer, 0, -0.002, recLen / 2 + 0.195);
 
     // 3. Handguard
     const hgLen = isSniper ? 0.24 : isShotgun ? 0.26 : isLMG ? 0.24 : isSMG ? 0.13 : 0.22;
@@ -1893,7 +1999,7 @@ window.MS3D = (function () {
       addPart(wg, new T.BoxGeometry(0.048, 0.11, 0.12), recMat, 0, -0.022, -0.14, 0.22, 0, 0);
       addPart(wg, new T.BoxGeometry(0.044, 0.042, 0.10), sharedMats.polymer, 0, 0.025, -0.16);
     } else {
-      addPart(wg, new T.BoxGeometry(isLMG ? 0.062 : 0.046, isLMG ? 0.058 : 0.044, hgLen), hgMat, 0, 0.014, hgZ);
+      addRoundedPart(wg, isLMG ? 0.062 : 0.046, isLMG ? 0.058 : 0.044, hgLen, 0.007, hgMat, 0, 0.014, hgZ);
       // Ventilation slots / M-LOK detail on tactical handguards
       if (!isAK && wpId !== 'svd' && wpId !== 'nova') {
         for (let i = 0; i < 4; i++) {
@@ -1934,11 +2040,22 @@ window.MS3D = (function () {
 
     // 5. Magazine / Ammo Box
     if (isAK) {
-      // Iconic curved banana magazine (3 angled segments)
-      const magMat = new T.MeshStandardMaterial({ color: 0x6b3a1b, metalness: 0.25, roughness: 0.55 });
-      addPart(wg, new T.BoxGeometry(0.028, 0.065, 0.056), magMat, 0, -0.038, -0.075, 0.14, 0, 0);
-      addPart(wg, new T.BoxGeometry(0.027, 0.065, 0.054), magMat, 0, -0.092, -0.092, 0.36, 0, 0);
-      addPart(wg, new T.BoxGeometry(0.026, 0.052, 0.052), magMat, 0, -0.138, -0.118, 0.55, 0, 0);
+      // One curved stamped magazine replaces the visibly segmented block stack.
+      const magMat = new T.MeshStandardMaterial({ color: 0x704323, metalness: 0.28, roughness: 0.46, bumpMap: sharedMats.metalBump, bumpScale: 0.0014 });
+      const magShape = new T.Shape();
+      magShape.moveTo(0.050, -0.038);
+      magShape.quadraticCurveTo(0.099, -0.046, 0.103, -0.090);
+      magShape.quadraticCurveTo(0.107, -0.126, 0.073, -0.158);
+      magShape.lineTo(0.047, -0.143);
+      magShape.quadraticCurveTo(0.078, -0.102, 0.044, -0.060);
+      magShape.closePath();
+      const magGeo = new T.ExtrudeGeometry(magShape, { depth: 0.034, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 3, curveSegments: 12 });
+      magGeo.translate(0, 0, -0.017);
+      const magazine = new T.Mesh(magGeo, magMat); magazine.rotation.y = Math.PI / 2; magazine.castShadow = true; wg.add(magazine);
+      addRoundedPart(wg, 0.036, 0.012, 0.062, 0.003, sharedMats.darkSteel, 0, -0.039, -0.065);
+      for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+        addPart(wg, new T.BoxGeometry(0.002, 0.042, 0.005), sharedMats.darkSteel, side * 0.0172, -0.078 - i * 0.020, -0.070 - i * 0.008);
+      }
     } else if (isLMG) {
       // Huge olive-drab 100-round box mag + gleaming brass bullet belt
       addPart(wg, new T.BoxGeometry(0.095, 0.115, 0.115), sharedMats.olivePoly, -0.01, -0.072, -0.04);
@@ -1955,7 +2072,7 @@ window.MS3D = (function () {
     }
 
     // 6. Pistol grip + vertical foregrip (MP7, AUG, MP9)
-    addPart(wg, new T.BoxGeometry(0.030, 0.095, 0.044), sharedMats.polymer, 0, -0.055, 0.055, 0.28, 0, 0);
+    addRoundedPart(wg, 0.030, 0.095, 0.044, 0.006, sharedMats.polymer, 0, -0.055, 0.055, 0.28, 0, 0);
     if (wpId === 'mp7' || wpId === 'aug' || wpId === 'mp9') {
       addPart(wg, new T.CylinderGeometry(0.013, 0.014, 0.085, 12), sharedMats.polymer, 0, -0.042, hgZ - 0.01);
     }
@@ -2217,15 +2334,15 @@ window.MS3D = (function () {
         const inspectP = VM.inspectAt >= 0 ? (now - VM.inspectAt) / 2400 : -1;
         if (inspectP >= 0 && inspectP <= 1) {
           const p = inspectP, eased = p * p * (3 - 2 * p), arc = Math.sin(p * Math.PI);
-          const flip = Math.sin(p * Math.PI * 6) * arc * 1.18;
-          // Two controlled finger rolls, with the handles opening and catching at the hinge.
+          const fingerFlick = Math.sin(p * Math.PI * 4) * arc;
+          // Three timed rolls around the planted grip, with two open-and-catch handle beats.
           butterflyMotion.pivot.rotation.set(
-            Math.sin(p * Math.PI * 2) * 0.10,
-            arc * 0.20,
-            Math.PI * 4 * eased + Math.sin(p * Math.PI * 6) * arc * 0.07
+            Math.sin(p * Math.PI * 2) * 0.16,
+            arc * 0.30,
+            Math.PI * 6 * eased + Math.sin(p * Math.PI * 6) * arc * 0.12
           );
-          butterflyMotion.handles[0].rotation.set(flip, 0, flip * 0.16);
-          butterflyMotion.handles[1].rotation.set(-flip * 0.92, 0, -flip * 0.12);
+          butterflyMotion.handles[0].rotation.set(fingerFlick * 1.22, 0, fingerFlick * 0.25);
+          butterflyMotion.handles[1].rotation.set(-fingerFlick * 1.08, 0, -fingerFlick * 0.20);
         } else {
           butterflyMotion.pivot.rotation.set(0, 0, 0);
           butterflyMotion.handles[0].rotation.set(0, 0, 0);
