@@ -45,6 +45,12 @@
     kabar:      { id:'kabar',      n:'KA-BAR',       slot:5, cls:'knife',   cat:'knife',  price:0,    tag:'Армейский боевой нож',         dmg:58, hs:1.0, rate:0.44, mag:0,   res:0,   rel:0,   spr:0,     auto:true,  pel:1, rec:0,     zoom:70, melee:true, mv:1.14 }
   };
 
+  function actionSlotOf(value) {
+    const w = typeof value === 'string' ? WP[value] : value;
+    if (!w) return 1;
+    return w.slot === 1 ? 2 : w.slot === 5 ? 3 : 1;
+  }
+
   /* ================= SAVE (preserves mg_markstrike_save + mg_cases_v1) ================= */
   const SKEY = 'mg_markstrike_save';
   function loadSave() {
@@ -57,13 +63,30 @@
       inv: [], eqSkins: {}, eqGlove: null, freeCaseUsed: false, paidCredits: 0, casesOpened: 0
     };
     const r = Object.assign(def, s || {});
-    r.ld = Object.assign({ 1:'usp', 2:'mp9', 3:'ak47', 4:'awp', 5:'bayonet' }, r.ld || {});
+    const onePrimaryLayout = r._weaponSlotsV1 === 1;
+    const legacy = Object.assign({ 1:'usp', 2:'mp9', 3:'ak47', 4:'awp', 5:'bayonet' }, r.ld || {});
+    if (onePrimaryLayout) {
+      legacy[5] = legacy[3];
+      if (WP[r.eq] && WP[r.eq].melee) r.eq = legacy[1] || 'ak47';
+    }
+    r.ld = legacy;
     const k5 = knifeEngineId(r.ld[5]);
     if (k5) r.ld[5] = k5;
     for (let sl = 1; sl <= 5; sl++) if (!WP[r.ld[sl]]) r.ld[sl] = def.ld[sl];
-    if (!WP[r.eq]) r.eq = r.ld[3] || 'ak47';
+    if (!WP[r.eq]) r.eq = onePrimaryLayout ? (r.ld[1] || 'ak47') : (r.ld[3] || 'ak47');
     window.MS_CASES.migrateCasesIntoSave(r);
     migrateKnifeSlot(r);
+    const primary = onePrimaryLayout && WP[r.ld[1]] && actionSlotOf(r.ld[1]) === 1
+      ? r.ld[1]
+      : (WP[r.eq] && actionSlotOf(r.eq) === 1 ? r.eq
+        : [r.ld[3], r.ld[2], r.ld[4]].find(id => WP[id] && actionSlotOf(id) === 1) || 'ak47');
+    const pistol = onePrimaryLayout && WP[r.ld[2]] && actionSlotOf(r.ld[2]) === 2
+      ? r.ld[2]
+      : (WP[r.ld[1]] && actionSlotOf(r.ld[1]) === 2 ? r.ld[1] : 'usp');
+    const knife = knifeEngineId(r.ld[5]) || 'bayonet';
+    r.ld = { 1: primary, 2: pistol, 3: knife };
+    r._weaponSlotsV1 = 1;
+    r.knifeSel = knife;
     if (typeof r.balance !== 'number' || !isFinite(r.balance)) r.balance = 0;
     if (typeof r.eqGlove !== 'number') r.eqGlove = null;
     if (typeof r.eqGlove === 'number') {
@@ -122,13 +145,13 @@
       r.knifeSel = r.ld[5];
     }
     r._knifeFix4 = true;
-    // starting weapon is the rifle slot; the knife slot is chosen with 5 / switch button
-    if (!WP[r.eq] || WP[r.eq].slot === 5) r.eq = r.ld[3] || 'ak47';
+    // One primary lives in slot 1; pistol is slot 2 and the selected knife is slot 3.
+    if (!WP[r.eq] || WP[r.eq].melee) r.eq = r.ld[3] || r.ld[1] || 'ak47';
     const eqAlias = knifeEngineId(r.eq);
     if (eqAlias && !WP[r.eq]) r.eq = eqAlias;
   }
   const SV = loadSave();
-  let lastPrimaryWeapon = WP[SV.eq] && WP[SV.eq].slot >= 2 && WP[SV.eq].slot <= 4 ? SV.eq : (SV.ld[3] || SV.ld[2] || SV.ld[4] || 'ak47');
+  let lastPrimaryWeapon = SV.ld[1] || 'ak47';
   function save() {
     try { localStorage.setItem(SKEY, JSON.stringify(SV)); } catch (e) {}
     try { localStorage.setItem('mg_best_standoff', String(SV.kills || 0)); } catch (e) {}
@@ -165,7 +188,7 @@
     const wpId = kid || sk.mapWp;
     SV.eqSkins[wpId] = sk.id;
     if (kid) {
-      SV.ld[5] = kid; SV.knifeSel = kid;
+      SV.ld[3] = kid; SV.knifeSel = kid;
       if (WP[SV.eq] && WP[SV.eq].slot === 5) SV.eq = kid;
       if (WP[ME.wp] && WP[ME.wp].slot === 5) ME.wp = kid;
       if (lastWpBeforeNade && WP[lastWpBeforeNade] && WP[lastWpBeforeNade].slot === 5) lastWpBeforeNade = kid;
@@ -1329,17 +1352,11 @@
     if (!id || !WP[id] || id === ME.wp) return;
     vmStartDraw();
     ME.wp = id; ME.reloading = 0; ME.scoped = false; SV.eq = id;
-    if (WP[id].slot >= 2 && WP[id].slot <= 4) lastPrimaryWeapon = id;
+    if (slot === 1) lastPrimaryWeapon = id;
     save();
     playTone(420, 0.05, 0.08, 'triangle');
   }
-  function switchPrimary() {
-    const choices = [SV.ld[3], SV.ld[2], SV.ld[4]].filter((id, i, all) => id && WP[id] && WP[id].slot >= 2 && WP[id].slot <= 4 && all.indexOf(id) === i);
-    if (!choices.length) return;
-    const id = choices.includes(lastPrimaryWeapon) ? lastPrimaryWeapon : choices[0];
-    const slot = [3, 2, 4].find(s => SV.ld[s] === id);
-    if (slot) switchSlot(slot);
-  }
+  function switchPrimary() { switchSlot(1); }
   function interactDoor() {
     if (!inGame || !ME.alive) return;
     let door = null, nearest = 4.4;
@@ -1396,11 +1413,12 @@
       toast(w.n + ' уже в руках');
       return;
     }
-    const alreadyOwned = SV.ld[w.slot] === wpId;
+    const slot = actionSlotOf(w);
+    const alreadyOwned = SV.ld[slot] === wpId;
     const cost = alreadyOwned ? 0 : (w.price || 0);
     if ((ME.money || 0) < cost) { toast('Не хватает денег (' + fmtMoney(cost) + ')'); playTone(160, 0.12, 0.12, 'sawtooth'); return; }
     ME.money -= cost;
-    SV.ld[w.slot] = wpId;
+    SV.ld[slot] = wpId;
     SV.eq = wpId;
     ME.wp = wpId;
     ME.ammo[wpId] = w.mag;
@@ -1464,7 +1482,8 @@
     const list = Object.values(WP).filter(w => w.cat === buyCat);
     grid.innerHTML = list.map(w => {
       const inHand = ME.wp === w.id;
-      const inSlot = SV.ld[w.slot] === w.id;
+      const slot = actionSlotOf(w);
+      const inSlot = SV.ld[slot] === w.id;
       const cost = inSlot ? 0 : (w.price || 0);
       const can = (ME.money || 0) >= cost;
       const dmgPct = Math.min(100, Math.round((w.dmg * (w.pel > 1 ? 3.8 : 1)) / 1.1));
@@ -1472,7 +1491,8 @@
       const accPct = Math.min(100, Math.round(100 - w.spr * 1900));
       const magPct = Math.min(100, Math.round((w.mag / 50) * 100));
       const cls = inHand ? ' active' : inSlot ? ' owned' : (!can ? ' locked' : '');
-      const stHtml = inHand ? '<span class="bm-st-hand">✓ В руках</span>' : inSlot ? '<span class="bm-st-slot">✓ В слоте (взять)</span>' : (can ? '<span class="bm-st-buy">Купить и взять</span>' : '<span style="color:#ff6b78">Недостаточно $</span>');
+      const actionText = slot === 1 && !inSlot ? 'Купить и заменить основное' : 'Купить и взять';
+      const stHtml = inHand ? '<span class="bm-st-hand">✓ В руках</span>' : inSlot ? '<span class="bm-st-slot">✓ В слоте (взять)</span>' : (can ? '<span class="bm-st-buy">' + actionText + '</span>' : '<span style="color:#ff6b78">Недостаточно $</span>');
       return '<button type="button" class="bm-card' + cls + '" data-buywp="' + w.id + '">' +
         '<canvas width="320" height="140" data-bmart="' + w.id + '"></canvas>' +
         '<div class="bm-top"><div class="bm-name">' + esc(w.n) + '</div><div class="bm-price">' + (inSlot ? 'В слоте' : fmtMoney(w.price)) + '</div></div>' +
@@ -1483,7 +1503,7 @@
           '<div class="bm-bar-row"><span>Точность</span><div class="bm-bar-track"><div class="bm-bar-fill" style="width:' + accPct + '%"></div></div></div>' +
           '<div class="bm-bar-row"><span>Магазин ' + w.mag + '</span><div class="bm-bar-track"><div class="bm-bar-fill" style="width:' + magPct + '%"></div></div></div>' +
         '</div>' +
-        '<div class="bm-badge">' + stHtml + '<span>Слот ' + w.slot + '</span></div></button>';
+        '<div class="bm-badge">' + stHtml + '<span>Слот ' + slot + (slot === 1 ? ' · основное' : slot === 2 ? ' · пистолет' : ' · нож') + '</span></div></button>'; 
     }).join('');
     grid.querySelectorAll('canvas[data-bmart]').forEach(c => {
       const id = c.dataset.bmart;
@@ -1537,11 +1557,9 @@
     if ((e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') && !e.repeat) { crouchToggle = !crouchToggle; }
     if (e.code === 'ControlLeft' || e.code === 'ControlRight') e.preventDefault();
     if (e.code === 'Digit1') switchPrimary();
-    if (e.code === 'Digit2') switchSlot(1);
-    if (e.code === 'Digit3') switchSlot(5);
+    if (e.code === 'Digit2') switchSlot(2);
+    if (e.code === 'Digit3') switchSlot(3);
     if (e.code === 'Digit4' && !e.repeat) cycleNade();
-    if (e.code === 'Digit5') switchSlot(2);
-    if (e.code === 'KeyQ') switchSlot(4);
     if (e.code === 'KeyG') cycleNade();
     if (e.code === 'Digit6') selectNade('he');
     if (e.code === 'Digit7') selectNade('flash');
@@ -1614,7 +1632,7 @@
     $('mReload').addEventListener('click', startReload);
     $('mJump').addEventListener('click', () => { if (ME.onGround) { ME.vy = 6.2; ME.onGround = false; } });
     $('mScope').addEventListener('click', () => { const wp = WP[ME.wp]; if (wp && wp.scope) ME.scoped = !ME.scoped; });
-    $('mNextWp').addEventListener('click', () => { switchSlot(((WP[ME.wp]?.slot || 1) % 5) + 1); });
+    $('mNextWp').addEventListener('click', () => { switchSlot((actionSlotOf(ME.wp) % 3) + 1); });
     document.querySelectorAll('#nadeBar [data-nade]').forEach(b => {
       const pick = (e) => { e.preventDefault(); e.stopPropagation(); ensureAudio(); selectNade(b.dataset.nade); updateMobileNadeBar(); };
       b.addEventListener('click', pick);
@@ -3805,10 +3823,10 @@
   function renderLoadout() {
     const box = $('loadoutGrid');
     if (!box) return;
-    const bySlot = { 1:[], 2:[], 3:[], 4:[], 5:[] };
-    Object.values(WP).forEach(w => bySlot[w.slot].push(w));
-    const slotNames = { 1:'1 · Пистолет', 2:'2 · ПП / Дробовик / Пулемёт', 3:'3 · Автомат', 4:'4 · Снайперка', 5:'5 · Нож' };
-    box.innerHTML = [1,2,3,4,5].map(sl =>
+    const bySlot = { 1:[], 2:[], 3:[] };
+    Object.values(WP).forEach(w => bySlot[actionSlotOf(w)].push(w));
+    const slotNames = { 1:'1 · Основное оружие — выбери одно', 2:'2 · Пистолет', 3:'3 · Нож' };
+    box.innerHTML = [1,2,3].map(sl =>
       '<div class="ld-slot"><label>' + slotNames[sl] + '</label><div class="ld-cards">' +
       bySlot[sl].map(w => {
         const sid = SV.eqSkins[w.id];
@@ -3857,8 +3875,8 @@
       btn.addEventListener('click', () => {
         const sl = Number(btn.dataset.slot);
         SV.ld[sl] = btn.dataset.wp;
-        if (sl === 5) { SV.knifeSel = btn.dataset.wp; if (WP[SV.eq] && WP[SV.eq].slot === 5) SV.eq = btn.dataset.wp; }
-        if (sl === 3) { SV.eq = btn.dataset.wp; ME.wp = btn.dataset.wp; }
+        if (sl === 3) { SV.knifeSel = btn.dataset.wp; if (WP[SV.eq] && WP[SV.eq].melee) SV.eq = btn.dataset.wp; if (WP[ME.wp] && WP[ME.wp].melee) ME.wp = btn.dataset.wp; }
+        if (sl === 1) { lastPrimaryWeapon = btn.dataset.wp; SV.eq = btn.dataset.wp; ME.wp = btn.dataset.wp; }
         save(); renderLoadout();
       });
     });
