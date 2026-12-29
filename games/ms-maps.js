@@ -190,6 +190,14 @@ window.MS_MAPS = (function(){
         }
         g.restore();
       }
+    } else if (kind === 'paint') {
+      addNoise(g, S, seed, 14);
+      for (let i = 0; i < 220; i++) {
+        const x = r() * S, y = r() * S, len = (2 + r() * 16) * k;
+        g.strokeStyle = r() > 0.5 ? 'rgba(255,244,190,0.22)' : 'rgba(45,34,18,0.24)';
+        g.lineWidth = (0.7 + r() * 1.8) * k;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + (r() - 0.5) * 2 * k); g.stroke();
+      }
     } else if (kind === 'crate') {
       const PH = (S - 96*k) / 6;
       for (let y = 48*k; y < S - 48*k; y += PH) {
@@ -315,7 +323,7 @@ window.MS_MAPS = (function(){
 
   // Material specularity lookup
   const MAT_SPEC = {
-    concrete: 0.14, asphalt: 0.22, sandstone: 0.10, stone: 0.16,
+    concrete: 0.14, asphalt: 0.22, sandstone: 0.10, stone: 0.16, paint: 0.28,
     metal: 0.65, container: 0.50, crate: 0.12, snow: 0.42,
     tile: 0.58, marble: 0.72, canyon: 0.10, glass: 0.90
   };
@@ -325,21 +333,29 @@ window.MS_MAPS = (function(){
       id: 'warehouse', name: 'Склад', subtitle: 'Контейнеры, ящики и верхняя галерея', accent: '#ffb02e',
       night: false,
       skyTop: [0.12, 0.24, 0.48], skyHorizon: [0.64, 0.74, 0.86],
-      fogColor: [0.52, 0.60, 0.70], fogDensity: 0.0075,
-      sunDir: [0.55, 0.78, 0.30], sunColor: [1.0, 0.95, 0.85], ambient: [0.38, 0.42, 0.50],
+      fogColor: [0.52, 0.60, 0.70], fogDensity: 0.0058,
+      sunDir: [0.55, 0.78, 0.30], sunColor: [1.0, 0.95, 0.85], ambient: [0.50, 0.54, 0.62],
       half: 28,
       texDefs: {
-        floor:  ['concrete', '#58606b', '#484f59', '#333840', 11],
-        wall:   ['concrete', '#727983', '#5c636e', '#3c424b', 12],
-        accent: ['container', '#226bb3', '#195088', '#ffd066', 13],
-        accent2:['container', '#bf3e2a', '#912c1d', '#ffd066', 14],
+        floor:  ['concrete', '#727984', '#5b626d', '#3c424c', 11],
+        wall:   ['concrete', '#858b94', '#69717c', '#404751', 12],
+        accent: ['container', '#2678c5', '#174e87', '#ffd066', 13],
+        accent2:['container', '#d44732', '#8e2c22', '#ffd066', 14],
         crate:  ['crate', '#a37846', '#825c31', '#4a3319', 15],
-        metal:  ['metal', '#525b68', '#3c444f', '#f5b041', 16]
+        metal:  ['metal', '#626d79', '#3c4651', '#f5b041', 16],
+        safety: ['paint', '#f0b52d', '#d48d16', '#252a31', 17]
       },
       build() {
         const b = [];
         addPerimeter(b, 28, 7, 'wall');
-        // Open steel roof trusses and service lamps give the warehouse a readable industrial ceiling.
+        // Corrugated ceiling panels close the hangar and catch the warm service lighting.
+        for (let i = 0; i < 8; i++) {
+          const z = -24.5 + i * 7;
+          b.push(B(0, 6.59, z, 56, 0.14, 7.0, 'metal', false));
+        }
+        // Yellow safety lines frame the central combat lane.
+        for (const x of [-5.2, 5.2]) b.push(B(x, 0.025, 0, 0.16, 0.04, 46, 'safety', false));
+        // Steel roof trusses and service lamps give the warehouse a readable industrial ceiling.
         for (let i = 0; i < 8; i++) {
           const z = -25 + i * 7;
           b.push(B(0, 6.44, z, 57.6, 0.22, 0.26, 'metal', false));
