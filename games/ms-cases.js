@@ -86,7 +86,13 @@ window.MS_CASES = (function(){
       blue:[['sport','Hedge Maze','mesh','#14532d','#4ade80','#052e16',6200,12],['hydra','Rattler','tactical','#78350f','#fbbf24','#1c1917',6400,12],['driver','Snow Leopard','leopard','#e5e7eb','#111827','#9ca3af',6800,11],['moto','Spearmint','carbon','#064e3b','#6ee7b7','#ecfdf5',6600,11]],
       purple:[['sport','Superconductor','mesh','#0f172a','#22d3ee','#a855f7',9800,9],['hydra','Case Hardened','tactical','#1d4ed8','#f59e0b','#7c3aed',10400,8],['driver','Imperial Plaid','plaid','#1e3a8a','#f8fafc','#b91c1c',10200,8],['moto','Boom!','carbon','#facc15','#111827','#ef4444',10800,8]],
       pink:[['sport','Pandora\'s Box','mesh','#4c1d95','#f0abfc','#22d3ee',15600,6],['hydra','Emerald','tactical','#064e3b','#34d399','#a7f3d0',16200,6],['driver','King Snake','snake','#f8fafc','#111827','#f59e0b',16800,5],['moto','Blood Pressure','carbon','#7f1d1d','#fca5a5','#111827',15400,6]],
-      red:[['sport','Vice','mesh','#db2777','#22d3ee','#f8fafc',24800,4]]
+      red:[
+        ['sport','Vice','mesh','#db2777','#22d3ee','#f8fafc',24800,4],
+        ['sport','Vortex','mesh','#101c38','#20d7ff','#f4f7ff',18500,3],
+        ['driver','Night Shift','plaid','#111720','#c7a46a','#070a0f',16800,3],
+        ['moto','Titanium Circuit','carbon','#121923','#f97316','#dbe5ef',21000,2],
+        ['hydra','Бронзовый хребет','spine','#103431','#c89046','#472b17',28500,2]
+      ]
     }}
   ];
 
