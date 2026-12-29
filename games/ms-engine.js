@@ -3525,7 +3525,7 @@
       status.innerHTML = '<span class="free-pill">👑 БЕСПЛАТНО · 0 ₽</span> Аккаунт создателя: все кейсы открываются бесплатно, без ограничений.';
     } else if (status) {
       if (!SV.freeCaseUsed) {
-        status.innerHTML = '<span class="free-pill">БЕСПЛАТНО (1-е пробное открытие)</span> Первое открытие любого кейса бесплатно. После него «Перчатки» и «Клинок» стоят <b>2 000 ₽</b> за открытие, остальные кейсы — <b>50 ₽</b>.';
+        status.innerHTML = '<span class="free-pill">БЕСПЛАТНО (1-е пробное открытие)</span> Первое открытие бесплатно только для обычных кейсов. Перчаточный и ножевой кейсы сразу стоят <b>2 000 ₽</b> за открытие; остальные — <b>50 ₽</b>.';
       } else if (SV.paidCredits > 0) {
         status.innerHTML = '<span class="free-pill">ОПЛАЧЕНО: ' + SV.paidCredits + '</span> У вас есть активированное открытие кейса — выберите любой кейс ниже.';
       } else {
@@ -3538,11 +3538,11 @@
 
     grid.innerHTML = window.MS_CASES.CASES.map(cs =>
       '<div class="case-card" style="--cc:' + cs.color + '" data-cid="' + cs.id + '">' +
-      '<div class="case-badge">' + (owner ? 'БЕСПЛАТНО · 0 ₽' : !SV.freeCaseUsed ? 'БЕСПЛАТНО (1-е)' : SV.paidCredits > 0 ? 'Оплачено ✓' : fmtRub(Number(cs.openPrice) || 50)) + '</div>' +
+      '<div class="case-badge">' + (owner ? 'БЕСПЛАТНО · 0 ₽' : !SV.freeCaseUsed && !cs.openPrice ? 'БЕСПЛАТНО (1-е)' : SV.paidCredits > 0 ? 'Оплачено ✓' : fmtRub(Number(cs.openPrice) || 50)) + '</div>' +
       '<canvas class="case-art" width="360" height="230" data-case="' + cs.id + '"></canvas>' +
       '<h3>' + esc(cs.name) + '</h3>' +
       '<div class="case-sub">' + cs.list.length + ' скинов · ' + fmtRub(Math.min(...cs.list.map(x => x.price))) + ' – ' + fmtRub(Math.max(...cs.list.map(x => x.price))) + '</div>' +
-      '<button class="btn sm" data-open-case="' + cs.id + '">' + (owner ? 'Открыть бесплатно (0 ₽)' : !SV.freeCaseUsed ? 'Открыть бесплатно' : SV.paidCredits > 0 ? 'Открыть кейс' : 'Открыть за ' + fmtRub(Number(cs.openPrice) || 50)) + '</button></div>'
+      '<button class="btn sm" data-open-case="' + cs.id + '">' + (owner ? 'Открыть бесплатно (0 ₽)' : !SV.freeCaseUsed && !cs.openPrice ? 'Открыть бесплатно' : SV.paidCredits > 0 ? 'Открыть кейс' : 'Открыть за ' + fmtRub(Number(cs.openPrice) || 50)) + '</button></div>'
     ).join('');
 
     grid.querySelectorAll('canvas[data-case]').forEach(c => {
@@ -3565,7 +3565,7 @@
       SV.casesOpened = (SV.casesOpened || 0) + 1;
       save(); renderCasesTab(); startRoulette(cs); return;
     }
-    if (!SV.freeCaseUsed) {
+    if (!SV.freeCaseUsed && !cs.openPrice) {
       SV.freeCaseUsed = true; SV.casesOpened = (SV.casesOpened || 0) + 1;
       save(); renderCasesTab(); startRoulette(cs); return;
     }
