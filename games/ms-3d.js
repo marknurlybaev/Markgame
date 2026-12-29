@@ -129,7 +129,8 @@ window.MS3D = (function () {
   }
 
   function makePbrFromDiffuseCanvas(srcCanvas, kind) {
-    const S = 512;
+    // Preserve fine aggregate and paint chips in the normal/roughness maps.
+    const S = Math.min(1024, srcCanvas.width || 512, srcCanvas.height || 512);
     const bc = makeCanvas(S, S), bg = bc.getContext('2d');
     bg.drawImage(srcCanvas, 0, 0, S, S);
     const img = bg.getImageData(0, 0, S, S);
@@ -323,7 +324,7 @@ window.MS3D = (function () {
     renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.14;
+    renderer.toneMappingExposure = 1.18;
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -453,7 +454,7 @@ window.MS3D = (function () {
     if (mapMatCache.has(map.id)) return mapMatCache.get(map.id);
     const out = {};
     for (const [k, def] of Object.entries(map.texDefs || {})) {
-      const size = (k === 'floor' || k === 'wall') ? 1024 : 512;
+      const size = (k === 'floor' || k === 'wall') ? 1536 : 768;
       const canvas = window.MS_MAPS.makeTexCanvas(def[0], def[1], def[2], def[3], def[4], size);
       const spec = (window.MS_MAPS.MAT_SPEC && window.MS_MAPS.MAT_SPEC[def[0]]) || 0.25;
       const pbr = makePbrFromDiffuseCanvas(canvas, def[0] + '_' + k);
@@ -513,7 +514,7 @@ window.MS3D = (function () {
       Math.min(1, map.ambient[2] * 1.45 + 0.22)
     );
     hemiLight.groundColor.setRGB(map.ambient[0] * 0.65, map.ambient[1] * 0.62, map.ambient[2] * 0.58);
-    hemiLight.intensity = map.night ? 0.68 : 0.82;
+    hemiLight.intensity = map.night ? 0.76 : 0.94;
 
     const fogCol = new T.Color(map.fogColor[0], map.fogColor[1], map.fogColor[2]);
     worldScene.fog = new T.FogExp2(fogCol.getHex(), (map.fogDensity || 0.008) * 0.85);
@@ -579,7 +580,7 @@ window.MS3D = (function () {
         mesh.castShadow = true; mesh.receiveShadow = true;
         mapGroup.add(mesh);
         if (b.lamp) {
-          const glow = new T.PointLight(0xffd49a, 1.25, 15, 1.75);
+          const glow = new T.PointLight(0xffd49a, 2.05, 19, 1.6);
           glow.position.set(b.x, b.y - 0.22, b.z); mapGroup.add(glow);
         }
       }
