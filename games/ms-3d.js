@@ -726,7 +726,7 @@ window.MS3D = (function () {
     }
   }
   function makeGloveSkinTextures(look) {
-    const S = 512;
+    const S = 768;
     const c = makeCanvas(S, S), g = c.getContext('2d');
     const b = makeCanvas(S, S), bg = b.getContext('2d');
     const cols = look.cols || ['#1a1c20', '#242b36', '#8d7b62'];
@@ -787,6 +787,33 @@ window.MS3D = (function () {
         for (let i = -S; i < S; i += 10) { g.beginPath(); g.moveTo(i, S); g.lineTo(i + S, 0); g.stroke(); }
         g.globalAlpha = 1;
       }
+    } else if (cat === 'hydra' && pat === 'spine') {
+      const leather = g.createLinearGradient(0, 0, S, S);
+      leather.addColorStop(0, shadeHex(cols[0], 0.12)); leather.addColorStop(0.55, cols[0]); leather.addColorStop(1, shadeHex(cols[2], -0.12));
+      g.fillStyle = leather; g.fillRect(0, 0, S, S);
+      const scalePath = (ctx, x, y, w, h) => {
+        ctx.beginPath(); ctx.moveTo(x, y - h * 0.55);
+        ctx.quadraticCurveTo(x + w * 0.55, y - h * 0.40, x + w * 0.48, y + h * 0.08);
+        ctx.quadraticCurveTo(x + w * 0.34, y + h * 0.46, x, y + h * 0.58);
+        ctx.quadraticCurveTo(x - w * 0.34, y + h * 0.46, x - w * 0.48, y + h * 0.08);
+        ctx.quadraticCurveTo(x - w * 0.55, y - h * 0.40, x, y - h * 0.55); ctx.closePath();
+      };
+      const scaleW = 48, scaleH = 34;
+      for (let row = -1; row < Math.ceil(S / scaleH) + 1; row++) {
+        for (let col = -1; col < Math.ceil(S / scaleW) + 1; col++) {
+          const x = col * scaleW + (row % 2 ? scaleW * 0.5 : 0), y = row * scaleH;
+          const metal = g.createLinearGradient(x - 18, y - 16, x + 18, y + 18);
+          metal.addColorStop(0, shadeHex(cols[1], 0.24)); metal.addColorStop(0.48, cols[1]); metal.addColorStop(1, shadeHex(cols[2], -0.14));
+          scalePath(g, x, y, scaleW * 0.88, scaleH * 0.88);
+          g.fillStyle = metal; g.strokeStyle = shadeHex(cols[2], -0.18); g.lineWidth = 2.2; g.fill(); g.stroke();
+          g.save(); g.globalAlpha = 0.5; g.strokeStyle = shadeHex(cols[1], 0.34); g.lineWidth = 1.5;
+          scalePath(g, x, y - 2, scaleW * 0.72, scaleH * 0.60); g.stroke(); g.restore();
+          scalePath(bg, x, y, scaleW * 0.88, scaleH * 0.88); bg.fillStyle = '#b9b9b9'; bg.fill(); bg.strokeStyle = '#414141'; bg.lineWidth = 2; bg.stroke();
+        }
+      }
+      g.strokeStyle = shadeHex(cols[1], 0.3); g.lineWidth = 5; g.globalAlpha = 0.7;
+      for (let x = 14; x < S; x += 96) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 8, S); g.stroke(); }
+      g.globalAlpha = 1;
     } else if (cat === 'hydra' || pat === 'tactical') {
       g.fillStyle = cols[0]; g.fillRect(0, 0, S, S);
       g.strokeStyle = shadeHex(cols[1], 0.1); g.lineWidth = 1.4;
@@ -850,7 +877,7 @@ window.MS3D = (function () {
       color: hexToInt(cols[2] || cols[1]), metalness: 0.78, roughness: 0.2, envMapIntensity: 0.85
     });
     sharedMats.gloveMetal = new T.MeshStandardMaterial({
-      color: cat === 'hydra' ? 0xd4af55 : 0xc5ced8, metalness: 0.92, roughness: 0.22, envMapIntensity: 0.9
+      color: cat === 'hydra' ? hexToInt(cols[1] || '#d4af55') : 0xc5ced8, metalness: 0.92, roughness: 0.22, envMapIntensity: 0.9
     });
     sharedMats.skinHand = new T.MeshStandardMaterial({ color: 0xd9ad8b, metalness: 0.02, roughness: 0.68 });
     if (sharedMats.cuff) {
@@ -1266,6 +1293,20 @@ window.MS3D = (function () {
       const med = hSphere(g, sharedMats.gloveMetal, bx, by, P.palmZ - 0.012, 0.0048, 0.013, 0.013, 16);
       med.rotation.z = P.palmA;
       hSphere(g, sharedMats.gloveMetal, kx, ky, P.palmZ - 0.020, 0.0036, 0.018, 0.008, 10);
+      if (gloveLook.pat === 'spine') {
+        const dirX = -Math.sin(P.palmA), dirY = Math.cos(P.palmA);
+        for (let i = -2; i <= 2; i++) {
+          const x = kx + dirX * i * 0.010, y = ky + dirY * i * 0.010;
+          const scale = hSphere(g, sharedMats.gloveMetal, x, y, P.palmZ - 0.031, 0.0037, 0.0066, 0.010, 14);
+          scale.rotation.z = P.palmA + (i % 2 ? 0.07 : -0.07);
+        }
+        for (const side of [-1, 1]) for (let i = -1; i <= 1; i++) {
+          const x = kx + Math.cos(P.palmA) * side * 0.010 + dirX * i * 0.010;
+          const y = ky + Math.sin(P.palmA) * side * 0.010 + dirY * i * 0.010;
+          const scale = hSphere(g, sharedMats.gloveShell, x, y, P.palmZ - 0.027, 0.0028, 0.0048, 0.0075, 12);
+          scale.rotation.z = P.palmA;
+        }
+      }
     } else if (cat === 'sport') {
       const plate = hSphere(g, sharedMats.gloveAccent, kx, ky, P.palmZ - 0.020, 0.0048, 0.028, 0.014, 14);
       plate.rotation.z = P.palmA;
@@ -1408,14 +1449,26 @@ window.MS3D = (function () {
         bm.rotation.y = Math.PI / 2; bm.position.set(-0.003, 0.006, -0.045);
         kg.add(bm);
       } else if (wpId === 'butterfly') {
-        addPart(kg, new T.BoxGeometry(0.014, 0.014, 0.13), sharedMats.gunmetal, -0.012, 0.009, 0.02);
-        addPart(kg, new T.BoxGeometry(0.014, 0.014, 0.13), sharedMats.gunmetal, 0.012, -0.009, 0.02);
+        const butterflyHandles = [];
+        for (const side of [-1, 1]) {
+          const hinge = new T.Group();
+          hinge.position.set(side * 0.014, 0, -0.045);
+          addPart(hinge, new T.BoxGeometry(0.016, 0.014, 0.13), sharedMats.gunmetal, 0, 0, 0.065);
+          addPart(hinge, new T.BoxGeometry(0.003, 0.010, 0.104), sharedMats.polymer, side * 0.008, 0, 0.064);
+          addPart(hinge, new T.BoxGeometry(0.002, 0.008, 0.068), sharedMats.gloveShell, side * 0.010, 0, 0.064);
+          for (const z of [0.014, 0.116]) addPart(hinge, new T.CylinderGeometry(0.0038, 0.0038, 0.003, 14), sharedMats.chrome, 0, 0, z, 0, 0, Math.PI / 2);
+          kg.add(hinge);
+          butterflyHandles.push(hinge);
+        }
+        addPart(kg, new T.CylinderGeometry(0.006, 0.006, 0.040, 18), sharedMats.chrome, 0, 0, -0.045, 0, 0, Math.PI / 2);
         const sh = new T.Shape();
         sh.moveTo(0, -0.015); sh.lineTo(0.16, -0.011); sh.lineTo(0.19, 0); sh.lineTo(0.16, 0.011); sh.lineTo(0, 0.015); sh.closePath();
-        const bGeo = new T.ExtrudeGeometry(sh, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
+        const bGeo = new T.ExtrudeGeometry(sh, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 3 });
         const bm = new T.Mesh(bGeo, bladeMat);
         bm.rotation.y = Math.PI / 2; bm.position.set(-0.003, 0, -0.045);
+        bm.castShadow = true; bm.receiveShadow = true;
         kg.add(bm);
+        kg.userData.butterflyHandles = butterflyHandles;
       } else if (wpId === 'navaja') {
         kg.position.set(0.170, -0.115, -0.40);
         kg.rotation.set(0.10, 0.32, -0.14);
@@ -1625,6 +1678,7 @@ window.MS3D = (function () {
         kg.add(bm);
       }
       addGlovedHand(kg, 0.0, -0.006, 0.058, 1, 'knife', [0.04, 0.0, -0.18], 0.95, { dir: [0.46, -0.34, 0.82], up: [0.22, 1, 0] });
+      if (wpId === 'butterfly' && kg.userData.butterflyHandles) g.userData.butterflyMotion = { knife: kg, handles: kg.userData.butterflyHandles, baseRotation: kg.rotation.clone() };
       g.add(kg);
       const leftReady = addGlovedHand(g, -0.205, -0.135, -0.39, -1, 'ready', [-0.24, -0.36, 0.32], 0.94, { dir: [-0.44, -0.36, 0.82], up: [-0.12, 1, 0] });
       leftReady.userData.ready = true;
@@ -2065,6 +2119,26 @@ window.MS3D = (function () {
       const rec = ME.recoil || 0;
       const relT = ME.reloading > 0 ? Math.sin(Math.min(1, ME.reloading) * Math.PI) : 0;
       const slash = ME.swing || 0;
+
+      const butterflyMotion = vmWeaponGroup && vmWeaponGroup.userData.butterflyMotion;
+      if (butterflyMotion) {
+        const inspectP = VM.inspectAt >= 0 ? (now - VM.inspectAt) / 2400 : -1;
+        if (inspectP >= 0 && inspectP <= 1) {
+          const p = inspectP, eased = p * p * (3 - 2 * p), arc = Math.sin(p * Math.PI);
+          const flip = Math.sin(p * Math.PI * 6) * arc * 1.18;
+          butterflyMotion.knife.rotation.set(
+            butterflyMotion.baseRotation.x + Math.sin(p * Math.PI * 2) * 0.16,
+            butterflyMotion.baseRotation.y + arc * 0.32,
+            butterflyMotion.baseRotation.z + Math.PI * 4 * eased
+          );
+          butterflyMotion.handles[0].rotation.x = flip;
+          butterflyMotion.handles[1].rotation.x = -flip * 0.92;
+        } else {
+          butterflyMotion.knife.rotation.copy(butterflyMotion.baseRotation);
+          butterflyMotion.handles[0].rotation.set(0, 0, 0);
+          butterflyMotion.handles[1].rotation.set(0, 0, 0);
+        }
+      }
 
       let inspRotY = 0, inspRotZ = 0, inspX = 0;
       if (VM.inspectAt >= 0) {
