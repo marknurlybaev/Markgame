@@ -440,10 +440,10 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
 <!-- 50 RUB VTB PAYMENT MODAL -->
 <div id="payModal" class="modal-bg hidden">
   <div class="modal-box">
-    <h3>Открытие кейса — 50 ₽</h3>
-    <p>Первое пробное открытие уже использовано. Чтобы открыть <b id="payCaseName">кейс</b>, переведите <b>50 ₽</b> по реквизитам ниже и введите одноразовый код активации:</p>
+    <h3>Открытие кейса — <span id="payTitlePrice">50 ₽</span></h3>
+    <p>Первое пробное открытие уже использовано. Чтобы открыть <b id="payCaseName">кейс</b>, переведите <b id="payIntroPrice">50 ₽</b> по реквизитам ниже и введите одноразовый код активации:</p>
     <div class="pay-card">
-      <div>Сумма: <b>50 ₽ за 1 открытие кейса</b></div>
+      <div>Сумма: <b><span id="payAmount">50 ₽</span> за 1 открытие кейса</b></div>
       <div>Банк: <b>ВТБ</b></div>
       <div class="pay-phone-row">
         <span>Номер: <span class="pay-phone">+7 985 551-31-31</span></span>
@@ -451,7 +451,7 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
       </div>
       <div>Получатель: <b>Нурлыбаев Алексей Кубисинович</b></div>
     </div>
-    <p style="font-size:12.5px;color:#9eb3d6">После перевода 50 ₽ владелец сайта подтвердит платёж и выдаст одноразовый код активации (например, <b>MS-XXXX-XXXX</b>).</p>
+    <p style="font-size:12.5px;color:#9eb3d6">После перевода <b id="payConfirmPrice">50 ₽</b> владелец сайта подтвердит платёж и выдаст одноразовый код активации (например, <b>MS-XXXX-XXXX</b>).</p>
     <input id="payCodeInput" class="pay-input" placeholder="Код активации после перевода (MS-XXXX-XXXX)" maxlength="24">
     <div id="payError" class="pay-err"></div>
     <div class="modal-actions">
