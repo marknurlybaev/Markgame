@@ -74,11 +74,12 @@ window.MS_ART = (function(){
     const darkSteel = metal(g, -20, 20, '#232932');
     g.lineJoin = 'round';
 
-    if (['glock','usp','p250','deagle','fiveseven'].includes(m)) {
+    if (['glock','usp','p250','deagle','fiveseven','makarov'].includes(m)) {
       const big = m === 'deagle';
       const sil = m === 'usp';
+      const makarov = m === 'makarov';
       // grip
-      poly(g, [[-44, -2], [-14, -2], [-22, 46], [-52, 44]], m === 'glock' || m === 'p250' ? metal(g, 0, 46, POLY) : metal(g, 0, 46, '#3a3028'), 'rgba(0,0,0,.5)');
+      poly(g, [[-44, -2], [-14, -2], [-22, 46], [-52, 44]], makarov ? metal(g, 0, 46, '#705036') : m === 'glock' || m === 'p250' ? metal(g, 0, 46, POLY) : metal(g, 0, 46, '#3a3028'), 'rgba(0,0,0,.5)');
       g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
       for (let i = 0; i < 5; i++) line(g, -44 + i*1.2, 6 + i*7, -20 + i*1.2, 5 + i*7, 'rgba(0,0,0,.35)', 1.2);
       // frame
@@ -87,16 +88,18 @@ window.MS_ART = (function(){
       g.strokeStyle = '#1b2028'; g.lineWidth = 3; g.beginPath(); g.moveTo(-16, 0); g.quadraticCurveTo(-12, 16, 4, 14); g.lineTo(6, 0); g.stroke();
       line(g, -6, 1, -4, 10, '#9aa3b2', 2);
       // slide (skinned)
-      const slideLen = big ? 104 : 92;
-      g.fillStyle = skin; rr(g, -50, big ? -30 : -27, slideLen, big ? 23 : 20, 4); g.fill();
-      g.save(); rr(g, -50, big ? -30 : -27, slideLen, big ? 23 : 20, 4); g.clip();
-      pattern(g, pat, cols || ['#fff','#fff','#fff'], -50, -30, slideLen, 24);
-      g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(-50, big ? -30 : -27, slideLen, 3);
+      const slideLen = big ? 104 : makarov ? 78 : 92;
+      const slideY = big ? -30 : makarov ? -25 : -27;
+      const slideH = big ? 23 : makarov ? 18 : 20;
+      g.fillStyle = skin; rr(g, -50, slideY, slideLen, slideH, 4); g.fill();
+      g.save(); rr(g, -50, slideY, slideLen, slideH, 4); g.clip();
+      pattern(g, pat, cols || ['#fff','#fff','#fff'], -50, slideY, slideLen, slideH);
+      g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(-50, slideY, slideLen, 3);
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(-50, -10, slideLen, 3);
       g.restore();
-      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.2; rr(g, -50, big ? -30 : -27, slideLen, big ? 23 : 20, 4); g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.2; rr(g, -50, slideY, slideLen, slideH, 4); g.stroke();
       // serrations
-      for (let i = 0; i < 6; i++) line(g, -46 + i*4, -24, -46 + i*4, -13, 'rgba(0,0,0,.45)', 1.4);
+      for (let i = 0; i < (makarov ? 5 : 6); i++) line(g, -46 + i*4, slideY + 3, -46 + i*4, slideY + slideH - 4, 'rgba(0,0,0,.45)', 1.4);
       // ejection port
       box(g, -2, -24, 18, 9, 'rgba(10,12,16,.75)', 1);
       // barrel tip / muzzle
@@ -105,7 +108,7 @@ window.MS_ART = (function(){
         box(g, -40, -34, 80, 5, metal(g, -34, -29, '#6b7280'), 1);
       }
       // sights
-      box(g, -46, -32, 5, 5, DARK, 1); box(g, slideLen - 58, -32, 4, 5, DARK, 1);
+      box(g, -46, slideY - 5, 5, 5, DARK, 1); box(g, slideLen - 58, slideY - 5, 4, 5, DARK, 1);
       if (sil) { // suppressor cylinder
         g.fillStyle = metal(g, -24, -6, '#1f242c'); rr(g, slideLen - 48, -24, 46, 17, 6); g.fill();
         g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; for (let i = 0; i < 5; i++) line(g, slideLen - 40 + i*8, -23, slideLen - 40 + i*8, -8, 'rgba(255,255,255,.14)', 1);
@@ -323,7 +326,7 @@ window.MS_ART = (function(){
     const sniper = m === 'awp' || m === 'ssg08' || m === 'svd';
     const smg = m === 'mp9' || m === 'mac10' || m === 'ump45' || m === 'p90' || m === 'mp5' || m === 'mp7' || m === 'vector';
     const ak = m === 'ak47' || m === 'galil';
-    const wood = ak || m === 'ssg08' || m === 'svd';
+    const wood = ak || m === 'svd';
 
     // stock
     if (m === 'mp9' || m === 'mac10') {
@@ -344,6 +347,12 @@ window.MS_ART = (function(){
     g.restore();
     g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.2; rr(g, rx, -rh/2 - 4, rw, rh, 4); g.stroke();
     box(g, rx + 30, -8, 16, 7, 'rgba(8,10,14,.7)', 1);
+    if (m === 'ssg08') {
+      // Scout-style exposed bolt handle and compact polymer receiver.
+      line(g, rx + 50, 2, rx + 58, 7, '#b5bcc7', 2.4);
+      g.fillStyle = metal(g, rx + 54, rx + 61, '#252b32'); g.beginPath(); g.arc(rx + 60, 8, 4, 0, Math.PI * 2); g.fill();
+      line(g, rx + 8, -rh/2 - 4, rx + 28, -rh/2 - 4, 'rgba(255,255,255,.22)', 1.2);
+    }
 
     // handguard
     const hx = rx + rw, hw = smg ? 22 : 44;
@@ -393,7 +402,7 @@ window.MS_ART = (function(){
       lg.addColorStop(0, '#bfe6ff'); lg.addColorStop(0.5, '#3b82c4'); lg.addColorStop(1, '#0b1a2a');
       g.fillStyle = lg; g.beginPath(); g.ellipse(rx + (big ? 80 : 68), railY - (big ? 10 : 8), 3.5, big ? 9 : 7, 0, 0, 7); g.fill();
       box(g, rx + 20, railY - 6, 6, 6, '#2c333e', 1); box(g, rx + 52, railY - 6, 6, 6, '#2c333e', 1);
-    } else if (m === 'm4a4' || m === 'mp9' || m === 'famas' || m === 'mp7' || m === 'vector' || m === 'scarl') {
+    } else if (m === 'mp9' || m === 'famas' || m === 'mp7' || m === 'vector' || m === 'scarl') {
       box(g, rx + 22, railY - 6, 8, 6, '#2c333e', 1);
       g.fillStyle = metal(g, railY - 24, railY - 6, '#1d222a'); rr(g, rx + 16, railY - 24, 28, 18, 4); g.fill();
       const lg = g.createRadialGradient(rx + 40, railY - 15, 1, rx + 40, railY - 15, 7);
