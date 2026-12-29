@@ -56,10 +56,14 @@ window.MS_MAPS = (function(){
         for (let j = 0; j < 6; j++) { x += (r()-0.5)*120*k; y += (r()-0.5)*120*k; g.lineTo(x, y); }
         g.stroke();
       }
-      const P = S / 2;
-      for (let p = 0; p < S; p += P) {
-        g.fillStyle = 'rgba(0,0,0,0.34)'; g.fillRect(0, p, S, 4*k); g.fillRect(p, 0, 4*k, S);
-        g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(0, p + 4*k, S, 2.5*k); g.fillRect(p + 4*k, 0, 2.5*k, S);
+      // Soft, irregular casting marks keep concrete from repeating as a tiled grid.
+      for (let i = 0; i < 46; i++) {
+        const x = r() * S, y = r() * S, w = (28 + r() * 120) * k, h = (5 + r() * 22) * k;
+        const rg = g.createRadialGradient(x, y, 1, x, y, Math.max(w, h));
+        rg.addColorStop(0, r() > 0.5 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.075)');
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.save(); g.translate(x, y); g.rotate((r() - 0.5) * 0.7);
+        g.fillStyle = rg; g.fillRect(-w, -h, w * 2, h * 2); g.restore();
       }
       if (kind === 'asphalt') {
         g.fillStyle = 'rgba(240,225,150,0.55)';
@@ -71,10 +75,17 @@ window.MS_MAPS = (function(){
           g.fillStyle = rg; g.fillRect(x-rad, y-rad, rad*2, rad*2);
         }
       }
-      for (let y = 40*k; y < S; y += S/4) for (let x = 40*k; x < S; x += S/4) {
-        g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x+1.5*k, y+1.5*k, 7*k, 0, Math.PI*2); g.fill();
-        g.fillStyle = 'rgba(190,195,205,0.55)'; g.beginPath(); g.arc(x, y, 6*k, 0, Math.PI*2); g.fill();
-        g.fillStyle = 'rgba(40,44,52,0.8)'; g.fillRect(x-4*k, y-1*k, 8*k, 2*k);
+      // Fine aggregate, small chips and water streaks add close-up depth without obvious repeated bolts.
+      for (let i = 0; i < 960; i++) {
+        const x = r() * S, y = r() * S, s = (0.55 + r() * 1.6) * k;
+        g.fillStyle = r() > 0.48 ? 'rgba(224,228,232,0.12)' : 'rgba(20,24,30,0.16)';
+        g.beginPath(); g.ellipse(x, y, s * 1.7, s, r() * Math.PI, 0, Math.PI * 2); g.fill();
+      }
+      for (let i = 0; i < 22; i++) {
+        const x = r() * S, y = r() * S, h = (30 + r() * 180) * k, w = (1 + r() * 3) * k;
+        const sg = g.createLinearGradient(x, y, x, y + h);
+        sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(0.35, 'rgba(22,26,32,0.10)'); sg.addColorStop(1, 'rgba(22,26,32,0)');
+        g.fillStyle = sg; g.fillRect(x, y, w, h);
       }
     } else if (kind === 'sandstone') {
       const RH = S / 8;
@@ -345,6 +356,13 @@ window.MS_MAPS = (function(){
         b.push(B(0, 5.2, 16, 36, 0.5, 2.2, 'metal', false));
         b.push(B(-16, 0, -21, 5, 2.4, 1.4, 'wall'));
         b.push(B(16, 0, 21, 5, 2.4, 1.4, 'wall'));
+        // Service-room divider with a real, locally interactive steel door.
+        b.push(B(-3.1, 0, 23, 3.8, 4.4, 0.6, 'wall'));
+        b.push(B(3.1, 0, 23, 3.8, 4.4, 0.6, 'wall'));
+        b.push(B(0, 2.2, 23, 2.4, 2.0, 0.6, 'wall'));
+        const serviceDoor = B(0, 0, 23, 2.4, 2.2, 0.32, 'metal');
+        serviceDoor.door = 'warehouse_service';
+        b.push(serviceDoor);
         return b;
       }
     },
