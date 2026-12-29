@@ -16,6 +16,7 @@ window.MS3D = (function () {
   let vmCurrentKey = '';
 
   const mapMatCache = new Map();
+  const doorMeshes = new Map();
   const skinMatCache = new Map();
   const opPool = new Map(); // key -> operator rig
   let sharedMats = null;
@@ -63,28 +64,67 @@ window.MS3D = (function () {
   }
 
   function makeWoodTextures() {
-    const c = makeCanvas(512, 256), g = c.getContext('2d');
-    const b = makeCanvas(512, 256), bg = b.getContext('2d');
-    const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, '#8b4c20');
-    grad.addColorStop(0.5, '#6d3816');
-    grad.addColorStop(1, '#52280f');
-    g.fillStyle = grad; g.fillRect(0, 0, 512, 256);
-    bg.fillStyle = '#808080'; bg.fillRect(0, 0, 512, 256);
-    for (let y = 0; y < 256; y += 2) {
-      const wave = Math.sin(y * 0.14) * 18 + Math.cos(y * 0.05) * 26;
-      const dark = (Math.sin((y + wave) * 0.22) + 1) * 0.5;
-      g.fillStyle = dark > 0.55 ? 'rgba(38,16,5,0.28)' : 'rgba(205,130,68,0.16)';
-      g.fillRect(0, y, 512, 2);
-      const bv = Math.round(105 + dark * 50);
-      bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
-      bg.fillRect(0, y, 512, 2);
+    const S = 768;
+    const c = makeCanvas(S, 384), g = c.getContext('2d');
+    const b = makeCanvas(S, 384), bg = b.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, 384);
+    grad.addColorStop(0, '#8b6040');
+    grad.addColorStop(0.48, '#725032');
+    grad.addColorStop(1, '#4c301e');
+    g.fillStyle = grad; g.fillRect(0, 0, S, 384);
+    bg.fillStyle = '#808080'; bg.fillRect(0, 0, S, 384);
+    for (let y = 0; y < 384; y++) {
+      const wave = Math.sin(y * 0.11) * 12 + Math.cos(y * 0.037) * 18;
+      const grain = Math.sin((y + wave) * 0.31) + Math.sin((y + wave) * 0.071) * 0.55;
+      const dark = (grain + 1.55) / 3.1;
+      const alpha = 0.08 + dark * 0.16;
+      g.fillStyle = dark > 0.55 ? 'rgba(31,16,8,' + alpha.toFixed(3) + ')' : 'rgba(225,166,102,' + alpha.toFixed(3) + ')';
+      g.fillRect(0, y, S, 1);
+      const bv = Math.round(102 + dark * 52);
+      bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')'; bg.fillRect(0, y, S, 1);
+    }
+    // Long wavy pores and subtle scratches follow the grain instead of repeating as straight stripes.
+    for (let i = 0; i < 94; i++) {
+      const y0 = (i * 47 + (i % 7) * 13) % 384;
+      const amp = 1.4 + (i % 5) * 0.8, freq = 0.018 + (i % 4) * 0.004;
+      g.strokeStyle = i % 3 ? 'rgba(35,18,9,0.20)' : 'rgba(224,169,108,0.16)';
+      g.lineWidth = i % 6 === 0 ? 1.7 : 0.8;
+      g.beginPath();
+      for (let x = 0; x <= S; x += 12) {
+        const y = y0 + Math.sin(x * freq + i) * amp + Math.sin(x * 0.006 + i * 0.7) * 2.4;
+        x ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+      bg.strokeStyle = i % 3 ? '#666666' : '#a0a0a0'; bg.lineWidth = i % 6 === 0 ? 2 : 1;
+      bg.beginPath();
+      for (let x = 0; x <= S; x += 12) {
+        const y = y0 + Math.sin(x * freq + i) * amp + Math.sin(x * 0.006 + i * 0.7) * 2.4;
+        x ? bg.lineTo(x, y) : bg.moveTo(x, y);
+      }
+      bg.stroke();
+    }
+    // A few understated knots and worn edges make wooden grips read as shaped wood.
+    for (const [x, y, rx, ry] of [[164, 104, 36, 10], [510, 276, 28, 8], [642, 78, 22, 7]]) {
+      for (let ring = 0; ring < 4; ring++) {
+        g.strokeStyle = ring % 2 ? 'rgba(36,18,8,0.30)' : 'rgba(205,145,83,0.22)';
+        g.lineWidth = 1.2;
+        g.beginPath(); g.ellipse(x, y, rx - ring * 5, ry - ring * 1.4, -0.06, 0, Math.PI * 2); g.stroke();
+        bg.strokeStyle = ring % 2 ? '#5f5f5f' : '#999999'; bg.lineWidth = 1.3;
+        bg.beginPath(); bg.ellipse(x, y, rx - ring * 5, ry - ring * 1.4, -0.06, 0, Math.PI * 2); bg.stroke();
+      }
+    }
+    for (let i = 0; i < 520; i++) {
+      const x = (i * 137) % S, y = (i * 73) % 384, l = 4 + (i % 23);
+      g.strokeStyle = i % 2 ? 'rgba(25,14,8,0.13)' : 'rgba(245,205,155,0.10)';
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + Math.sin(i) * 0.8); g.stroke();
     }
     const map = new T.CanvasTexture(c);
     map.wrapS = map.wrapT = T.RepeatWrapping;
     map.encoding = T.sRGBEncoding;
+    map.anisotropy = Math.min(8, renderer ? renderer.capabilities.getMaxAnisotropy() : 4);
     const bump = new T.CanvasTexture(b);
     bump.wrapS = bump.wrapT = T.RepeatWrapping;
+    bump.anisotropy = map.anisotropy;
     return { map, bump };
   }
 
@@ -446,9 +486,12 @@ window.MS3D = (function () {
     if (!worldScene) return;
     while (mapGroup.children.length) {
       const ch = mapGroup.children.pop();
-      if (ch.geometry && ch.geometry !== sharedGeos.box) ch.geometry.dispose();
-      if (ch.material && !Array.isArray(ch.material)) ch.material.dispose();
+      ch.traverse(obj => {
+        if (obj.geometry && obj.geometry !== sharedGeos.box) obj.geometry.dispose();
+        if (obj.material && !Array.isArray(obj.material)) obj.material.dispose();
+      });
     }
+    doorMeshes.clear();
 
     // Atmosphere & lights
     const sd = new T.Vector3(map.sunDir[0], map.sunDir[1], map.sunDir[2]).normalize();
@@ -494,11 +537,20 @@ window.MS3D = (function () {
     for (const b of boxes) {
       const rx = Math.max(1, Math.round((Math.max(b.w, b.d) / 3.2) * 2) / 2);
       const ry = Math.max(1, Math.round((b.h / 3.2) * 2) / 2);
-      const mesh = new T.Mesh(new T.BoxGeometry(b.w, b.h, b.d), getBoxMat(b.tex, rx, ry));
-      mesh.position.set(b.x, b.y, b.z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mapGroup.add(mesh);
+      const boxMat = getBoxMat(b.tex, rx, ry);
+      if (b.door) {
+        const hinge = new T.Group();
+        hinge.position.set(b.x - b.w / 2, b.y, b.z);
+        const panel = new T.Mesh(new T.BoxGeometry(b.w, b.h, b.d), boxMat);
+        panel.position.x = b.w / 2;
+        panel.castShadow = true; panel.receiveShadow = true;
+        hinge.add(panel); mapGroup.add(hinge); doorMeshes.set(b.door, hinge);
+      } else {
+        const mesh = new T.Mesh(new T.BoxGeometry(b.w, b.h, b.d), boxMat);
+        mesh.position.set(b.x, b.y, b.z);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        mapGroup.add(mesh);
+      }
 
       // Architectural top trim cap on medium/low cover boxes for extra crispness
       if (b.h >= 1.0 && b.h <= 4.2 && b.w < map.half && b.d < map.half) {
@@ -511,6 +563,23 @@ window.MS3D = (function () {
         mapGroup.add(cap);
       }
     }
+  }
+
+  function setDoorOpen(id, open) {
+    const hinge = doorMeshes.get(id);
+    if (!hinge) return;
+    const from = hinge.rotation.y, to = open ? -Math.PI * 0.48 : 0;
+    if (Math.abs(from - to) < 0.01) return;
+    const token = (hinge.userData.animToken || 0) + 1;
+    hinge.userData.animToken = token;
+    const started = performance.now(), duration = 420;
+    const frame = now => {
+      if (hinge.userData.animToken !== token) return;
+      const p = Math.min(1, (now - started) / duration), eased = 1 - Math.pow(1 - p, 3);
+      hinge.rotation.y = from + (to - from) * eased;
+      if (p < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
   }
 
   /* ================= 3D FIRST-PERSON WEAPON BUILDER ================= */
@@ -650,8 +719,17 @@ window.MS3D = (function () {
     const c = document.createElement('canvas');
     c.width = c.height = S;
     const g = c.getContext('2d');
-    g.fillStyle = '#1a1c20';
-    g.fillRect(0, 0, S, S);
+    const base = g.createLinearGradient(0, 0, S, S);
+    base.addColorStop(0, '#29313b'); base.addColorStop(0.52, '#1a1e25'); base.addColorStop(1, '#11151b');
+    g.fillStyle = base; g.fillRect(0, 0, S, S);
+    for (let y = 0; y < S; y += 7) {
+      g.strokeStyle = y % 14 ? 'rgba(210,220,235,0.035)' : 'rgba(0,0,0,0.09)';
+      g.lineWidth = 1; g.beginPath(); g.moveTo(0, y); g.lineTo(S, y + 10); g.stroke();
+    }
+    for (let x = 14; x < S; x += 28) {
+      g.strokeStyle = 'rgba(220,225,235,0.025)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 7, S); g.stroke();
+    }
     for (let i = 0; i < 1800; i++) {
       const v = 18 + Math.random() * 28;
       g.fillStyle = 'rgba(' + v + ',' + (v + 1) + ',' + (v + 3) + ',0.45)';
@@ -1677,9 +1755,23 @@ window.MS3D = (function () {
         bm.rotation.y = Math.PI / 2; bm.position.set(-0.0035, 0, -0.048);
         kg.add(bm);
       }
-      addGlovedHand(kg, 0.0, -0.006, 0.058, 1, 'knife', [0.04, 0.0, -0.18], 0.95, { dir: [0.46, -0.34, 0.82], up: [0.22, 1, 0] });
-      if (wpId === 'butterfly' && kg.userData.butterflyHandles) g.userData.butterflyMotion = { knife: kg, handles: kg.userData.butterflyHandles, baseRotation: kg.rotation.clone() };
-      g.add(kg);
+      const knifeHand = addGlovedHand(kg, 0.0, -0.006, 0.058, 1, 'knife', [0.04, 0.0, -0.18], 0.95, { dir: [0.46, -0.34, 0.82], up: [0.22, 1, 0] });
+      if (wpId === 'butterfly' && kg.userData.butterflyHandles) {
+        // Keep the glove planted while the knife spins around the grip point.
+        kg.updateMatrix(); knifeHand.updateMatrix();
+        const handMatrix = new T.Matrix4().multiplyMatrices(kg.matrix, knifeHand.matrix);
+        knifeHand.position.setFromMatrixPosition(handMatrix);
+        knifeHand.rotation.setFromRotationMatrix(handMatrix);
+        knifeHand.scale.setFromMatrixScale(handMatrix);
+        kg.remove(knifeHand);
+        const pivot = new T.Group();
+        pivot.position.copy(knifeHand.position);
+        kg.position.sub(pivot.position);
+        pivot.add(kg); g.add(pivot); g.add(knifeHand);
+        g.userData.butterflyMotion = { pivot, knife: kg, handles: kg.userData.butterflyHandles, hand: knifeHand };
+      } else {
+        g.add(kg);
+      }
       const leftReady = addGlovedHand(g, -0.205, -0.135, -0.39, -1, 'ready', [-0.24, -0.36, 0.32], 0.94, { dir: [-0.44, -0.36, 0.82], up: [-0.12, 1, 0] });
       leftReady.userData.ready = true;
       return g;
@@ -2126,15 +2218,16 @@ window.MS3D = (function () {
         if (inspectP >= 0 && inspectP <= 1) {
           const p = inspectP, eased = p * p * (3 - 2 * p), arc = Math.sin(p * Math.PI);
           const flip = Math.sin(p * Math.PI * 6) * arc * 1.18;
-          butterflyMotion.knife.rotation.set(
-            butterflyMotion.baseRotation.x + Math.sin(p * Math.PI * 2) * 0.16,
-            butterflyMotion.baseRotation.y + arc * 0.32,
-            butterflyMotion.baseRotation.z + Math.PI * 4 * eased
+          // Two controlled finger rolls, with the handles opening and catching at the hinge.
+          butterflyMotion.pivot.rotation.set(
+            Math.sin(p * Math.PI * 2) * 0.10,
+            arc * 0.20,
+            Math.PI * 4 * eased + Math.sin(p * Math.PI * 6) * arc * 0.07
           );
-          butterflyMotion.handles[0].rotation.x = flip;
-          butterflyMotion.handles[1].rotation.x = -flip * 0.92;
+          butterflyMotion.handles[0].rotation.set(flip, 0, flip * 0.16);
+          butterflyMotion.handles[1].rotation.set(-flip * 0.92, 0, -flip * 0.12);
         } else {
-          butterflyMotion.knife.rotation.copy(butterflyMotion.baseRotation);
+          butterflyMotion.pivot.rotation.set(0, 0, 0);
           butterflyMotion.handles[0].rotation.set(0, 0, 0);
           butterflyMotion.handles[1].rotation.set(0, 0, 0);
         }
@@ -2189,5 +2282,5 @@ window.MS3D = (function () {
     };
   }
 
-  return { init, resize, loadMap, renderFrame, project, setGlove };
+  return { init, resize, loadMap, renderFrame, project, setGlove, setDoorOpen };
 })();
