@@ -129,8 +129,8 @@ window.MS3D = (function () {
   }
 
   function makePbrFromDiffuseCanvas(srcCanvas, kind) {
-    // Preserve fine aggregate and paint chips in the normal/roughness maps.
-    const S = Math.min(1024, srcCanvas.width || 512, srcCanvas.height || 512);
+    // Keep normal and roughness maps compact so material variants stay responsive.
+    const S = 512;
     const bc = makeCanvas(S, S), bg = bc.getContext('2d');
     bg.drawImage(srcCanvas, 0, 0, S, S);
     const img = bg.getImageData(0, 0, S, S);
@@ -454,7 +454,7 @@ window.MS3D = (function () {
     if (mapMatCache.has(map.id)) return mapMatCache.get(map.id);
     const out = {};
     for (const [k, def] of Object.entries(map.texDefs || {})) {
-      const size = (k === 'floor' || k === 'wall') ? 1536 : 768;
+      const size = (k === 'floor' || k === 'wall') ? 1024 : 512;
       const canvas = window.MS_MAPS.makeTexCanvas(def[0], def[1], def[2], def[3], def[4], size);
       const spec = (window.MS_MAPS.MAT_SPEC && window.MS_MAPS.MAT_SPEC[def[0]]) || 0.25;
       const pbr = makePbrFromDiffuseCanvas(canvas, def[0] + '_' + k);
