@@ -3525,24 +3525,24 @@
       status.innerHTML = '<span class="free-pill">👑 БЕСПЛАТНО · 0 ₽</span> Аккаунт создателя: все кейсы открываются бесплатно, без ограничений.';
     } else if (status) {
       if (!SV.freeCaseUsed) {
-        status.innerHTML = '<span class="free-pill">БЕСПЛАТНО (1-е пробное открытие)</span> Первое открытие любого кейса бесплатно. Со 2-го открытия — <b>50 ₽</b> (перевод на ВТБ + одноразовый код активации).';
+        status.innerHTML = '<span class="free-pill">БЕСПЛАТНО (1-е пробное открытие)</span> Первое открытие любого кейса бесплатно. После него «Перчатки» и «Клинок» стоят <b>2 000 ₽</b> за открытие, остальные кейсы — <b>50 ₽</b>.';
       } else if (SV.paidCredits > 0) {
         status.innerHTML = '<span class="free-pill">ОПЛАЧЕНО: ' + SV.paidCredits + '</span> У вас есть активированное открытие кейса — выберите любой кейс ниже.';
       } else {
-        status.innerHTML = '<span class="paid-pill">50 ₽ / открытие</span> Пробное открытие использовано. Следующее открытие кейса стоит <b>50 ₽</b> (ВТБ +7 985 551-31-31, Нурлыбаев Алексей Кубисинович).';
+        status.innerHTML = '<span class="paid-pill">Цена за открытие</span> Пробное открытие использовано. Кейс «Перчаток» и кейс «Клинок» — <b>2 000 ₽</b>; остальные кейсы — <b>50 ₽</b>.';
       }
     }
 
     const grid = $('casesGrid');
     if (!grid) return;
-    const priceLabel = owner ? 'БЕСПЛАТНО · 0 ₽' : !SV.freeCaseUsed ? 'БЕСПЛАТНО (1-е)' : SV.paidCredits > 0 ? 'Оплачено ✓' : '50 ₽';
+
     grid.innerHTML = window.MS_CASES.CASES.map(cs =>
       '<div class="case-card" style="--cc:' + cs.color + '" data-cid="' + cs.id + '">' +
-      '<div class="case-badge">' + priceLabel + '</div>' +
+      '<div class="case-badge">' + (owner ? 'БЕСПЛАТНО · 0 ₽' : !SV.freeCaseUsed ? 'БЕСПЛАТНО (1-е)' : SV.paidCredits > 0 ? 'Оплачено ✓' : fmtRub(Number(cs.openPrice) || 50)) + '</div>' +
       '<canvas class="case-art" width="360" height="230" data-case="' + cs.id + '"></canvas>' +
       '<h3>' + esc(cs.name) + '</h3>' +
       '<div class="case-sub">' + cs.list.length + ' скинов · ' + fmtRub(Math.min(...cs.list.map(x => x.price))) + ' – ' + fmtRub(Math.max(...cs.list.map(x => x.price))) + '</div>' +
-      '<button class="btn sm" data-open-case="' + cs.id + '">' + (owner ? 'Открыть бесплатно (0 ₽)' : !SV.freeCaseUsed ? 'Открыть бесплатно' : SV.paidCredits > 0 ? 'Открыть кейс' : 'Открыть за 50 ₽') + '</button></div>'
+      '<button class="btn sm" data-open-case="' + cs.id + '">' + (owner ? 'Открыть бесплатно (0 ₽)' : !SV.freeCaseUsed ? 'Открыть бесплатно' : SV.paidCredits > 0 ? 'Открыть кейс' : 'Открыть за ' + fmtRub(Number(cs.openPrice) || 50)) + '</button></div>'
     ).join('');
 
     grid.querySelectorAll('canvas[data-case]').forEach(c => {
@@ -3577,7 +3577,7 @@
   }
 
   function openPaymentModal(cs) {
-    $('payCaseName').textContent = cs.name;
+    $('payCaseName').textContent = cs.name; const priceLabel = fmtRub(Number(cs.openPrice) || 50); ['payTitlePrice', 'payIntroPrice', 'payAmount', 'payConfirmPrice'].forEach(id => { const el = $(id); if (el) el.textContent = priceLabel; });
     $('payCodeInput').value = '';
     $('payError').textContent = '';
     $('payModal').classList.remove('hidden');
@@ -3629,7 +3629,7 @@
       playTone(sk.ri >= 4 ? 980 : 660, 0.28, 0.18, 'triangle');
       resBox.innerHTML =
         '<div class="drop-title" style="color:' + rc + '">Выпало: ' + esc(sk.name) + (winItem.t ? ' ★ StatTrack' : '') + '</div>' +
-        '<div class="drop-sub">' + esc(window.MS_CASES.RAR[sk.ri].n) + ' · ' + esc(wear) + ' · <span class="price-tag">' + fmtRub(sk.price) + '</span></div>' +
+        '<div class="drop-sub">' + esc(sk.glove && window.MS_CASES.RAR[sk.ri].k === 'gold' ? 'Редкие перчатки' : window.MS_CASES.RAR[sk.ri].n) + ' · ' + esc(wear) + ' · <span class="price-tag">' + fmtRub(sk.price) + '</span></div>' +
         '<div class="drop-actions">' +
         '<button class="btn sm" id="equipDropBtn">' + (isGloveSkin(sk) ? 'Надеть перчатки' : ('Надеть в бой (' + esc(WP[sk.mapWp]?.n || sk.w) + ')')) + '</button>' +
         '<button class="btn sm ghost" id="closeRouletteBtn">Закрыть</button></div>';
@@ -3859,7 +3859,7 @@
     if (!sk) return null;
     const rc = window.MS_CASES.RAR[sk.ri].c;
     return '<canvas width="320" height="190" data-sk="' + sk.id + '"></canvas><div class="nm" style="color:' + rc + '">' + esc(sk.name) + '</div>' +
-      '<div style="font-size:12px;color:#9fb2d8">' + esc(window.MS_CASES.RAR[sk.ri].n) + (sub ? ' · ' + esc(sub) : '') + '</div><span class="price-tag">' + fmtRub(sk.price) + '</span>';
+      '<div style="font-size:12px;color:#9fb2d8">' + esc(sk.glove && window.MS_CASES.RAR[sk.ri].k === 'gold' ? 'Редкие перчатки' : window.MS_CASES.RAR[sk.ri].n) + (sub ? ' · ' + esc(sub) : '') + '</div><span class="price-tag">' + fmtRub(sk.price) + '</span>';
   }
   function renderUpgrader() {
     const srcList = $('upgSrcList');
