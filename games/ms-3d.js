@@ -1871,23 +1871,24 @@ window.MS3D = (function () {
     }
 
     /* ---- PISTOLS ---- */
-    if (wpId === 'usp' || wpId === 'glock' || wpId === 'deagle' || wpId === 'fiveseven') {
+    if (wpId === 'usp' || wpId === 'glock' || wpId === 'deagle' || wpId === 'fiveseven' || wpId === 'makarov') {
       const big = wpId === 'deagle';
       const sil = wpId === 'usp';
+      const isMakarov = wpId === 'makarov';
       const slideMat = skinMat || (big ? sharedMats.chrome : sharedMats.gunmetal);
       const pg = new T.Group();
       pg.position.set(0.135, -0.092, -0.40);
       pg.rotation.set(0.025, 0.090, -0.025);
 
       // Slide (moves back as bolt)
-      const slideLen = big ? 0.24 : 0.205;
-      const slideH = big ? 0.044 : 0.036;
-      const slideW = big ? 0.036 : 0.030;
+      const slideLen = big ? 0.24 : isMakarov ? 0.178 : 0.205;
+      const slideH = big ? 0.044 : isMakarov ? 0.031 : 0.036;
+      const slideW = big ? 0.036 : isMakarov ? 0.027 : 0.030;
       const slide = new T.Group();
       addRoundedPart(slide, slideW, slideH, slideLen, 0.006, slideMat, 0, 0.022, -0.04);
       // Slide serrations
-      for (let i = 0; i < 6; i++) {
-        addPart(slide, new T.BoxGeometry(slideW + 0.002, slideH * 0.65, 0.004), sharedMats.darkSteel, 0, 0.021, 0.035 - i * 0.009);
+      for (let i = 0; i < (isMakarov ? 5 : 6); i++) {
+        addPart(slide, new T.BoxGeometry(slideW + 0.002, slideH * 0.65, 0.004), sharedMats.darkSteel, 0, 0.021, 0.035 - i * (isMakarov ? 0.008 : 0.009));
       }
       // Ejection port
       addPart(slide, new T.BoxGeometry(0.012, 0.016, 0.042), sharedMats.darkSteel, slideW * 0.42, 0.028, -0.02);
@@ -1913,6 +1914,16 @@ window.MS3D = (function () {
       }
       // Pistol grip
       addRoundedPart(pg, 0.028, 0.105, 0.046, 0.005, sharedMats.polymer, 0, -0.056, 0.036, 0.24, 0, 0);
+      if (isMakarov) {
+        // Short, squared PM slide, brown grip panels and a visible single-stack magazine base.
+        for (const side of [-1, 1]) {
+          addRoundedPart(pg, 0.006, 0.068, 0.043, 0.004, sharedMats.wood, side * 0.016, -0.054, 0.036, 0.10, 0, 0);
+          const screw = new T.Mesh(new T.SphereGeometry(0.0026, 10, 8), sharedMats.chrome);
+          screw.position.set(side * 0.020, -0.042, 0.044); pg.add(screw);
+        }
+        addRoundedPart(pg, 0.022, 0.040, 0.026, 0.003, sharedMats.darkSteel, 0, -0.105, 0.036, 0.04, 0, 0);
+        addRoundedPart(pg, 0.032, 0.006, 0.030, 0.002, sharedMats.gunmetal, 0, -0.127, 0.036);
+      }
       // Trigger guard
       addPart(pg, new T.BoxGeometry(0.012, 0.006, 0.048), sharedMats.polymer, 0, -0.034, -0.008);
       addPart(pg, new T.BoxGeometry(0.006, 0.020, 0.006), sharedMats.chrome, 0, -0.020, 0.004, 0.25, 0, 0);
@@ -1936,11 +1947,12 @@ window.MS3D = (function () {
     wg.rotation.set(0.022, 0.095, -0.018);
 
     const isAK = wpId === 'ak47';
-    const isM4 = wpId === 'm4a4' || wpId === 'm4a1s';
+    const isM4 = wpId === 'm4a1s';
     const isScar = wpId === 'scarl';
     const isFamas = wpId === 'famas';
     const isAug = wpId === 'aug';
     const isSniper = wpId === 'awp' || wpId === 'ssg08' || wpId === 'svd';
+    const isScout = wpId === 'ssg08';
     const isShotgun = wpId === 'nova' || wpId === 'benellim4';
     const isLMG = wpId === 'm249';
     const isP90 = wpId === 'p90';
@@ -1948,9 +1960,9 @@ window.MS3D = (function () {
     const isSMG = ['mp9', 'mac10', 'mp5', 'mp7', 'p90', 'vector'].includes(wpId);
     const hasSil = wpId === 'm4a1s' || wpId === 'mp5';
 
-    const recMat = skinMat || (isScar ? sharedMats.tanPoly : isAug || wpId === 'awp' ? sharedMats.olivePoly : sharedMats.gunmetal);
-    const hgMat = (isAK || wpId === 'svd' || wpId === 'nova') ? sharedMats.wood : (isScar ? sharedMats.tanPoly : isAug ? sharedMats.olivePoly : sharedMats.polymer);
-    const stockMat = (isAK || wpId === 'svd' || wpId === 'nova') ? sharedMats.wood : (isScar ? sharedMats.tanPoly : (isAug || wpId === 'awp') ? sharedMats.olivePoly : sharedMats.polymer);
+    const recMat = skinMat || (isScout || isAug || wpId === 'awp' ? sharedMats.olivePoly : isScar ? sharedMats.tanPoly : sharedMats.gunmetal);
+    const hgMat = (isAK || wpId === 'svd' || wpId === 'nova') ? sharedMats.wood : (isScout || isAug ? sharedMats.olivePoly : isScar ? sharedMats.tanPoly : sharedMats.polymer);
+    const stockMat = (isAK || wpId === 'svd' || wpId === 'nova') ? sharedMats.wood : (isScout || isAug || wpId === 'awp') ? sharedMats.olivePoly : isScar ? sharedMats.tanPoly : sharedMats.polymer;
 
     // 1. Receiver
     const recLen = isLMG ? 0.34 : isSniper ? 0.30 : isSMG ? 0.24 : 0.28;
@@ -1964,6 +1976,11 @@ window.MS3D = (function () {
     const bolt = new T.Group();
     addPart(bolt, new T.BoxGeometry(0.009, 0.016, 0.052), sharedMats.chrome, recW / 2 + 0.001, 0.030, -0.02);
     addPart(bolt, new T.CylinderGeometry(0.005, 0.005, 0.024, 10), sharedMats.chrome, recW / 2 + 0.012, 0.030, -0.035, 0, 0, Math.PI / 2);
+    if (isScout) {
+      addPart(bolt, new T.CylinderGeometry(0.004, 0.004, 0.028, 10), sharedMats.gunmetal, recW / 2 + 0.025, 0.030, -0.012, 0, 0, Math.PI / 2);
+      const knob = new T.Mesh(new T.SphereGeometry(0.007, 12, 10), sharedMats.chrome);
+      knob.position.set(recW / 2 + 0.042, 0.030, -0.012); bolt.add(knob);
+    }
     wg.add(bolt);
     vmBolt = bolt;
 
@@ -1982,11 +1999,15 @@ window.MS3D = (function () {
     }
 
     // 2. Stock
-    addRoundedPart(wg, 0.038, 0.062, 0.20, 0.008, stockMat, 0, 0.002, recLen / 2 + 0.095, -0.06, 0, 0);
+    addRoundedPart(wg, 0.038, 0.062, isScout ? 0.21 : 0.20, 0.008, stockMat, 0, 0.002, recLen / 2 + 0.095, -0.06, 0, 0);
     addRoundedPart(wg, 0.042, 0.075, 0.018, 0.006, sharedMats.polymer, 0, -0.002, recLen / 2 + 0.195);
+    if (isScout) {
+      addRoundedPart(wg, 0.046, 0.016, 0.12, 0.006, sharedMats.olivePoly, 0, 0.040, recLen / 2 + 0.075, -0.04, 0, 0);
+      addRoundedPart(wg, 0.046, 0.082, 0.012, 0.004, sharedMats.darkSteel, 0, -0.002, recLen / 2 + 0.205);
+    }
 
     // 3. Handguard
-    const hgLen = isSniper ? 0.24 : isShotgun ? 0.26 : isLMG ? 0.24 : isSMG ? 0.13 : 0.22;
+    const hgLen = isScout ? 0.20 : isSniper ? 0.24 : isShotgun ? 0.26 : isLMG ? 0.24 : isSMG ? 0.13 : 0.22;
     const hgZ = -recLen / 2 - hgLen / 2;
     if (isP90) {
       // Translucent top-mounted horizontal 50-round magazine with visible brass rounds
