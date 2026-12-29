@@ -128,6 +128,7 @@
     if (eqAlias && !WP[r.eq]) r.eq = eqAlias;
   }
   const SV = loadSave();
+  let lastPrimaryWeapon = WP[SV.eq] && WP[SV.eq].slot >= 2 && WP[SV.eq].slot <= 4 ? SV.eq : (SV.ld[3] || SV.ld[2] || SV.ld[4] || 'ak47');
   function save() {
     try { localStorage.setItem(SKEY, JSON.stringify(SV)); } catch (e) {}
     try { localStorage.setItem('mg_best_standoff', String(SV.kills || 0)); } catch (e) {}
@@ -1327,8 +1328,17 @@
     if (heldNade) { holsterNade(); vmStartDraw(); if (id === ME.wp) { updateActionButtons(); return; } }
     if (!id || !WP[id] || id === ME.wp) return;
     vmStartDraw();
-    ME.wp = id; ME.reloading = 0; ME.scoped = false; SV.eq = id; save();
+    ME.wp = id; ME.reloading = 0; ME.scoped = false; SV.eq = id;
+    if (WP[id].slot >= 2 && WP[id].slot <= 4) lastPrimaryWeapon = id;
+    save();
     playTone(420, 0.05, 0.08, 'triangle');
+  }
+  function switchPrimary() {
+    const choices = [SV.ld[3], SV.ld[2], SV.ld[4]].filter((id, i, all) => id && WP[id] && WP[id].slot >= 2 && WP[id].slot <= 4 && all.indexOf(id) === i);
+    if (!choices.length) return;
+    const id = choices.includes(lastPrimaryWeapon) ? lastPrimaryWeapon : choices[0];
+    const slot = [3, 2, 4].find(s => SV.ld[s] === id);
+    if (slot) switchSlot(slot);
   }
 
   /* ================= INPUT ================= */
@@ -1512,11 +1522,12 @@
     if (e.code === 'KeyF') { vmInspect(); e.preventDefault(); }
     if ((e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') && !e.repeat) { crouchToggle = !crouchToggle; }
     if (e.code === 'ControlLeft' || e.code === 'ControlRight') e.preventDefault();
-    if (e.code === 'Digit1') switchSlot(1);
-    if (e.code === 'Digit2') switchSlot(2);
-    if (e.code === 'Digit3') switchSlot(3);
-    if (e.code === 'Digit4') { if (e.shiftKey) cycleNade(); else switchSlot(4); }
-    if (e.code === 'Digit5') switchSlot(5);
+    if (e.code === 'Digit1') switchPrimary();
+    if (e.code === 'Digit2') switchSlot(1);
+    if (e.code === 'Digit3') switchSlot(5);
+    if (e.code === 'Digit4' && !e.repeat) cycleNade();
+    if (e.code === 'Digit5') switchSlot(2);
+    if (e.code === 'KeyQ') switchSlot(4);
     if (e.code === 'KeyG') cycleNade();
     if (e.code === 'Digit6') selectNade('he');
     if (e.code === 'Digit7') selectNade('flash');
@@ -3806,364 +3817,4 @@
         '<canvas width="300" height="170" data-gloveart="default"></canvas>' +
         '<div class="ld-name">Тактические' + (!gsk ? ' <span class="ld-on">✓ в бою</span>' : '') + '</div>' +
         '<div class="ld-skin">Стандарт</div></button>' +
-        (gsk ? '<button type="button" class="ld-card on" data-glove="' + gsk.id + '"><canvas width="300" height="170" data-sk="' + gsk.id + '"></canvas><div class="ld-name">' + esc(gsk.w) + ' <span class="ld-on">✓ в бою</span></div><div class="ld-skin">' + esc(gsk.s) + '</div></button>' : '') +
-        '</div></div>';
-    })();
-    box.querySelectorAll('canvas[data-ldwp]').forEach(c => {
-      const id = c.dataset.ldwp;
-      const sid = SV.eqSkins[id];
-      const sk = (typeof sid === 'number') ? window.MS_CASES.SKINS[sid] : null;
-      const model = sk ? sk.t : (WP_ART_MODEL[id] || id);
-      if (window.MS_ART) window.MS_ART.drawSkinIcon(c, { t: model, col: sk ? sk.col : undefined, pat: sk ? sk.pat : 'grad' }, sk ? window.MS_CASES.RAR[sk.ri].c : '#38bdf8');
-    });
-    box.querySelectorAll('canvas[data-nadeart]').forEach(c => { if (window.MS_ART && window.MS_ART.drawGrenadeArt) window.MS_ART.drawGrenadeArt(c, c.dataset.nadeart); });
-    box.querySelectorAll('canvas[data-sk]').forEach(c => { const sk = window.MS_CASES.SKINS[Number(c.dataset.sk)]; if (sk) window.MS_CASES.drawSkinIcon(c, sk); });
-    box.querySelectorAll('canvas[data-gloveart]').forEach(c => {
-      if (window.MS_ART && window.MS_ART.drawGloveIcon) window.MS_ART.drawGloveIcon(c, { t:'sport', cat:'default', col:['#1f2937','#334155','#94a3b8'], pat:'tactical' }, '#38bdf8');
-    });
-    box.querySelectorAll('.ld-card[data-glove]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (btn.dataset.glove === 'none') unequipGloves();
-        else equipSkinById(Number(btn.dataset.glove));
-        renderLoadout(); renderInventory();
-      });
-    });
-    box.querySelectorAll('.ld-card[data-wp]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const sl = Number(btn.dataset.slot);
-        SV.ld[sl] = btn.dataset.wp;
-        if (sl === 5) { SV.knifeSel = btn.dataset.wp; if (WP[SV.eq] && WP[SV.eq].slot === 5) SV.eq = btn.dataset.wp; }
-        if (sl === 3) { SV.eq = btn.dataset.wp; ME.wp = btn.dataset.wp; }
-        save(); renderLoadout();
-      });
-    });
-  }
-
-  /* ================= V4 UPGRADER ================= */
-  const upg = { srcUid: null, tgt: null, mult: 0, spinning: false, angle: 0, lastResult: null };
-  function upgSrcItem() { return upg.srcUid ? SV.inv.find(x => x.uid === upg.srcUid) : null; }
-  function upgChance() {
-    const it = upgSrcItem();
-    const src = it && window.MS_CASES.SKINS[it.s];
-    const tgt = upg.tgt !== null ? window.MS_CASES.SKINS[upg.tgt] : null;
-    if (!src || !tgt || tgt.price <= src.price) return 0;
-    return clamp(src.price / tgt.price, 0.05, 0.80);
-  }
-  function upgItemUid(it, idx) { if (!it.uid) it.uid = 'u_' + idx + '_' + Math.random().toString(36).slice(2, 7); return it.uid; }
-  function upgCardHtml(sk, attr, on, extra) {
-    const rc = window.MS_CASES.RAR[sk.ri].c;
-    return '<div class="upg-item' + (on ? ' on' : '') + '" style="--rc:' + rc + '" ' + attr + '><canvas width="240" height="140" data-sk="' + sk.id + '"></canvas>' +
-      '<div class="w">' + esc(sk.w) + '</div><div class="s" style="color:' + rc + '">' + esc(sk.s) + '</div><div><span class="price-tag">' + fmtRub(sk.price) + '</span></div>' + (extra || '') + '</div>';
-  }
-  function upgPickHtml(sk, sub) {
-    if (!sk) return null;
-    const rc = window.MS_CASES.RAR[sk.ri].c;
-    return '<canvas width="320" height="190" data-sk="' + sk.id + '"></canvas><div class="nm" style="color:' + rc + '">' + esc(sk.name) + '</div>' +
-      '<div style="font-size:12px;color:#9fb2d8">' + esc(sk.glove && window.MS_CASES.RAR[sk.ri].k === 'gold' ? 'Редкие перчатки' : window.MS_CASES.RAR[sk.ri].n) + (sub ? ' · ' + esc(sub) : '') + '</div><span class="price-tag">' + fmtRub(sk.price) + '</span>';
-  }
-  function renderUpgrader() {
-    const srcList = $('upgSrcList');
-    if (!srcList) return;
-    if (upg.srcUid && !upgSrcItem()) upg.srcUid = null;
-    const it = upgSrcItem();
-    const src = it ? window.MS_CASES.SKINS[it.s] : null;
-    srcList.innerHTML = SV.inv.length ? SV.inv.map((x, idx) => {
-      const sk = window.MS_CASES.SKINS[x.s];
-      if (!sk) return '';
-      const uid = upgItemUid(x, idx);
-      return upgCardHtml(sk, 'data-uid="' + esc(uid) + '"', uid === upg.srcUid);
-    }).join('') : '<div class="empty-rooms">Инвентарь пуст — откройте кейс или купите скин в магазине.</div>';
-    srcList.querySelectorAll('[data-uid]').forEach(el => el.addEventListener('click', () => {
-      if (upg.spinning) return;
-      upg.srcUid = el.dataset.uid; upg.lastResult = null;
-      const s2 = window.MS_CASES.SKINS[upgSrcItem().s];
-      if (upg.tgt !== null && window.MS_CASES.SKINS[upg.tgt].price <= s2.price) upg.tgt = null;
-      renderUpgrader();
-    }));
-    const sp = $('upgSrcPick');
-    sp.innerHTML = src ? upgPickHtml(src) : '<span style="color:var(--muted)">Выберите скин из инвентаря ниже</span>';
-    sp.classList.toggle('filled', Boolean(src));
-    if (src) sp.style.borderColor = window.MS_CASES.RAR[src.ri].c;
-
-    const tgtList = $('upgTgtList');
-    let pool = window.MS_CASES.SKINS.filter(x => !src || x.price > src.price);
-    if (src && upg.mult) {
-      const want = src.price * upg.mult;
-      pool = pool.slice().sort((a, b) => Math.abs(a.price - want) - Math.abs(b.price - want)).slice(0, 12).sort((a, b) => a.price - b.price);
-    } else pool = pool.slice().sort((a, b) => a.price - b.price);
-    if (upg.tgt !== null && (!window.MS_CASES.SKINS[upg.tgt] || (src && window.MS_CASES.SKINS[upg.tgt].price <= src.price))) upg.tgt = null;
-    tgtList.innerHTML = pool.map(sk => upgCardHtml(sk, 'data-tgt="' + sk.id + '"', sk.id === upg.tgt, src ? '<div style="font-size:11px;color:#3dff7a;font-weight:800">шанс ' + Math.round(clamp(src.price / sk.price, 0.05, 0.8) * 100) + '%</div>' : '')).join('') || '<div class="empty-rooms">Нет скинов дороже выбранного.</div>';
-    tgtList.querySelectorAll('[data-tgt]').forEach(el => el.addEventListener('click', () => {
-      if (upg.spinning) return;
-      upg.tgt = Number(el.dataset.tgt); upg.lastResult = null; renderUpgrader();
-    }));
-    document.querySelectorAll('#upgMults [data-mult]').forEach(b => b.classList.toggle('on', Number(b.dataset.mult) === upg.mult));
-    const tgt = upg.tgt !== null ? window.MS_CASES.SKINS[upg.tgt] : null;
-    const tp = $('upgTgtPick');
-    tp.innerHTML = tgt ? upgPickHtml(tgt) : '<span style="color:var(--muted)">' + (src ? 'Выберите желаемый скин ниже' : 'Сначала выберите свой скин') + '</span>';
-    tp.classList.toggle('filled', Boolean(tgt));
-    if (tgt) tp.style.borderColor = window.MS_CASES.RAR[tgt.ri].c;
-    document.querySelectorAll('#tab-upg canvas[data-sk]').forEach(c => { const sk = window.MS_CASES.SKINS[Number(c.dataset.sk)]; if (sk) window.MS_CASES.drawSkinIcon(c, sk); });
-    const ch = upgChance();
-    $('upgChanceText').textContent = ch > 0 ? ('Шанс победы: ' + (ch * 100).toFixed(1).replace('.', ',') + '% · ' + fmtRub(src.price) + ' → ' + fmtRub(tgt.price)) : (src ? 'Выберите желаемый скин дороже вашего' : 'Выберите оба скина');
-    $('upgGoBtn').disabled = !(ch > 0) || upg.spinning;
-    const res = $('upgResult');
-    if (!upg.spinning) {
-      if (upg.lastResult) {
-        res.className = 'upg-result ' + (upg.lastResult.win ? 'win' : 'lose');
-        res.innerHTML = upg.lastResult.html;
-        const eb = $('upgEquipBtn');
-        if (eb) eb.addEventListener('click', () => {
-          const r = equipSkinById(upg.lastResult.sid);
-          renderInventory(); renderLoadout();
-          toast(r && r.glove ? 'Перчатки надеты' : r && r.kid ? WP[r.kid].n + ' надеты в слот 5 ✓' : 'Скин надет');
-        });
-      } else { res.className = 'upg-result'; res.innerHTML = ''; }
-    }
-    drawUpgWheel(ch, upg.angle, upg.spinning);
-  }
-  function drawUpgWheel(ch, angle, spinning) {
-    const c = $('upgWheel');
-    if (!c) return;
-    const g = c.getContext('2d');
-    const W = c.width, cx = W / 2, cy = W / 2, R = W * 0.42;
-    g.clearRect(0, 0, W, W);
-    // outer glow
-    const og = g.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 1.18);
-    og.addColorStop(0, 'rgba(56,189,248,.0)'); og.addColorStop(0.7, 'rgba(56,189,248,.18)'); og.addColorStop(1, 'rgba(56,189,248,0)');
-    g.fillStyle = og; g.beginPath(); g.arc(cx, cy, R * 1.18, 0, 7); g.fill();
-    // ticks
-    for (let i = 0; i < 60; i++) {
-      const a = i / 60 * Math.PI * 2 - Math.PI / 2;
-      g.strokeStyle = i % 5 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.45)'; g.lineWidth = i % 5 ? 2 : 4;
-      g.beginPath(); g.moveTo(cx + Math.cos(a) * (R + 10), cy + Math.sin(a) * (R + 10)); g.lineTo(cx + Math.cos(a) * (R + (i % 5 ? 20 : 28)), cy + Math.sin(a) * (R + (i % 5 ? 20 : 28))); g.stroke();
-    }
-    // track
-    g.lineWidth = W * 0.075; g.lineCap = 'butt';
-    g.strokeStyle = '#3a1420'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
-    g.strokeStyle = '#5a1d2a'; g.lineWidth = W * 0.05; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
-    if (ch > 0) {
-      const start = -Math.PI / 2 - ch * Math.PI; // win arc centered at top
-      const gg = g.createLinearGradient(cx - R, cy, cx + R, cy);
-      gg.addColorStop(0, '#16a34a'); gg.addColorStop(0.5, '#3dff7a'); gg.addColorStop(1, '#16a34a');
-      g.strokeStyle = gg; g.lineWidth = W * 0.075;
-      g.beginPath(); g.arc(cx, cy, R, start, start + ch * Math.PI * 2); g.stroke();
-    }
-    // inner disc
-    const ig = g.createRadialGradient(cx - R * 0.3, cy - R * 0.3, 10, cx, cy, R * 0.85);
-    ig.addColorStop(0, '#1b2747'); ig.addColorStop(1, '#080c18');
-    g.fillStyle = ig; g.beginPath(); g.arc(cx, cy, R - W * 0.05, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 2; g.stroke();
-    // pointer
-    g.save(); g.translate(cx, cy); g.rotate(angle);
-    g.fillStyle = '#ffffff'; g.strokeStyle = '#0b1020'; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(0, -R - 6); g.lineTo(-14, -R + 34); g.lineTo(14, -R + 34); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#ffd24a'; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.fill();
-    g.restore();
-    // text
-    g.textAlign = 'center';
-    g.fillStyle = ch > 0 ? '#3dff7a' : '#8ea3cc';
-    g.font = '900 ' + Math.round(W * 0.13) + 'px system-ui, sans-serif';
-    g.fillText(ch > 0 ? (ch * 100).toFixed(1).replace('.', ',') + '%' : '—', cx, cy + W * 0.03);
-    g.fillStyle = '#bcd0f5'; g.font = '700 ' + Math.round(W * 0.04) + 'px system-ui, sans-serif';
-    g.fillText(spinning ? 'Крутим…' : 'шанс победы', cx, cy + W * 0.1);
-  }
-  function upgSpin() {
-    if (upg.spinning) return;
-    const it = upgSrcItem();
-    const src = it && window.MS_CASES.SKINS[it.s];
-    const tgt = upg.tgt !== null ? window.MS_CASES.SKINS[upg.tgt] : null;
-    const ch = upgChance();
-    if (!src || !tgt || ch <= 0) return;
-    ensureAudio();
-    upg.spinning = true; upg.lastResult = null;
-    $('upgResult').className = 'upg-result';
-    $('upgGoBtn').disabled = true;
-    const win = Math.random() < ch;
-    // choose final pointer angle: inside win arc (centered top, half-width ch*pi) or outside
-    const half = ch * Math.PI;
-    let final;
-    if (win) final = (Math.random() * 2 - 1) * half * 0.9;
-    else { const span = Math.PI - half; final = half + 0.08 + Math.random() * Math.max(0.01, span * 2 - 0.16); }
-    const startAngle = upg.angle % (Math.PI * 2);
-    let delta = final - startAngle; while (delta < 0) delta += Math.PI * 2;
-    const total = Math.PI * 2 * 6 + delta;
-    const dur = 5200, t0 = performance.now();
-    let lastTick = 0;
-    const ease = t => 1 - Math.pow(1 - t, 4);
-    const step = (now) => {
-      const t = clamp((now - t0) / dur, 0, 1);
-      upg.angle = startAngle + total * ease(t);
-      const tickIdx = Math.floor(upg.angle / (Math.PI * 2 / 30));
-      if (tickIdx !== lastTick) { lastTick = tickIdx; playTone(900 + (tickIdx % 3) * 80, 0.025, 0.05, 'square'); }
-      drawUpgWheel(ch, upg.angle, true);
-      if (t < 1) { requestAnimationFrame(step); return; }
-      // resolve
-      upg.spinning = false;
-      const idx = SV.inv.findIndex(x => x.uid === upg.srcUid);
-      if (idx >= 0) {
-        const staked = SV.inv[idx];
-        SV.inv.splice(idx, 1);
-        const key = skinKnifeId(src) || src.mapWp;
-        if (SV.eqSkins[key] === src.id && !SV.inv.some(x => x.s === src.id)) delete SV.eqSkins[key];
-      }
-      upg.srcUid = null;
-      if (win) {
-        const nu = { s: tgt.id, w: Math.floor(Math.random() * 2), t: 0, uid: 'upg_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
-        SV.inv.unshift(nu);
-        upg.lastResult = { win: true, sid: tgt.id, html: '🎉 ПОБЕДА! Вы получили <span style="color:#fff">' + esc(tgt.name) + '</span> (' + fmtRub(tgt.price) + ')<div style="margin-top:8px"><button class="btn sm" id="upgEquipBtn">Надеть сразу</button></div>' };
-        playTone(980, 0.18, 0.18, 'triangle'); setTimeout(() => playTone(1310, 0.3, 0.18, 'triangle'), 160);
-      } else {
-        upg.lastResult = { win: false, html: 'Неудача. Скин «' + esc(src.name) + '» сгорел. Попробуйте ещё раз!' };
-        playTone(180, 0.35, 0.16, 'sawtooth');
-      }
-      upg.tgt = win ? null : upg.tgt;
-      save(); updateBalanceUI(); renderInventory(); renderLoadout(); renderUpgrader();
-    };
-    requestAnimationFrame(step);
-  }
-
-  /* ================= BOOTSTRAP ================= */
-  function switchTab(tabId) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('on', b.dataset.tab === tabId));
-    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + tabId));
-    if (tabId === 'cases') renderCasesTab();
-    if (tabId === 'inv') { renderInventory(); renderLoadout(); }
-    if (tabId === 'upg') renderUpgrader();
-    if (tabId === 'shop') renderShop();
-    updateBalanceUI();
-  }
-
-  function init() {
-    resetAmmo();
-    initGL();
-    if (gl) initAniso();
-    initMobileControls();
-    loadMap('warehouse');
-    resize();
-
-    $('buyMenuBtn')?.addEventListener('click', toggleBuyMenu);
-    $('bmCloseBtn')?.addEventListener('click', () => closeBuyMenu(true));
-    $('buyMenu')?.addEventListener('click', (e) => { if (e.target.id === 'buyMenu') closeBuyMenu(true); });
-    document.querySelectorAll('#bmTabs .bm-tab').forEach(t => t.addEventListener('click', () => { buyCat = t.dataset.cat; renderBuyMenu(); }));
-    $('nickInput').value = SV.nick;
-    $('nickInput').addEventListener('change', syncNick);
-
-    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-    document.querySelectorAll('#invFilters [data-inv]').forEach(b => b.addEventListener('click', () => { invFilter = b.dataset.inv; renderInventory(); }));
-    $('refreshRoomsBtn').addEventListener('click', () => sendWS({ type: 'list_rooms' }));
-
-    $('quickPlayBtn').addEventListener('click', () => {
-      ensureAudio(); syncNick();
-      sendWS({ type: 'quick_play', mapId: selectedMapId, playerName: SV.nick, weapon: ME.wp, skin: getEquippedSkin(ME.wp) });
-    });
-
-    $('createRoomForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      ensureAudio(); syncNick();
-      sendWS({
-        type: 'create_room',
-        name: $('roomNameInput').value.trim() || ('Матч — ' + (window.MS_MAPS.BY_ID[selectedMapId]?.name || 'Склад')),
-        mapId: selectedMapId,
-        maxPlayers: Number($('maxPlayersInput').value) || 10,
-        botsEnabled: $('botsToggle').checked,
-        playerName: SV.nick, weapon: ME.wp, skin: getEquippedSkin(ME.wp)
-      });
-    });
-
-    $('leaveMatchBtn').addEventListener('click', exitMatchUI);
-    if ($('upgGoBtn')) $('upgGoBtn').addEventListener('click', upgSpin);
-    document.querySelectorAll('#upgMults [data-mult]').forEach(b => b.addEventListener('click', () => { if (upg.spinning) return; upg.mult = Number(b.dataset.mult); renderUpgrader(); }));
-    updateBalanceUI(); renderShop(); renderUpgrader(); updateMobileNadeBar();
-    $('lockHint').addEventListener('click', () => { ensureAudio(); glc.requestPointerLock?.(); });
-
-    $('copyPhoneBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText('+7 985 551-31-31'); toast('Номер +7 985 551-31-31 скопирован'); }
-      catch (e) { toast('+7 985 551-31-31'); }
-    });
-    $('payCancelBtn').addEventListener('click', () => $('payModal').classList.add('hidden'));
-    $('payRedeemBtn').addEventListener('click', async () => {
-      const code = $('payCodeInput').value.trim().toUpperCase();
-      const errEl = $('payError');
-      errEl.textContent = '';
-      if (!code) { errEl.textContent = 'Введите код активации.'; return; }
-      $('payRedeemBtn').disabled = true;
-      try {
-        const resp = await fetch('/api/redeem-code', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code })
-        });
-        const data = await resp.json();
-        if (!resp.ok || !data.ok) {
-          errEl.textContent = data.error || 'Неверный или использованный код.';
-        } else {
-          $('payModal').classList.add('hidden');
-          SV.paidCredits = (SV.paidCredits || 0) + 1;
-          save();
-          toast('Код активирован! Открываем кейс…');
-          if (activeCase) requestOpenCase(activeCase);
-          else renderCasesTab();
-        }
-      } catch (e) {
-        errEl.textContent = 'Ошибка соединения с сервером.';
-      } finally {
-        $('payRedeemBtn').disabled = false;
-      }
-    });
-
-    renderMapGrid();
-    renderLoadout();
-    renderCasesTab();
-    mgOwnerRefresh(true);
-    renderInventory();
-
-    if (location.hash === '#cases') switchTab('cases');
-    else if (location.hash === '#inv') switchTab('inv');
-
-    connectWS();
-    requestAnimationFrame(loop);
-
-    window.__MS_TEST = {
-      mapIds: window.MS_MAPS.LIST.map(m => m.id),
-      testLoadMap(id) { loadMap(id); render3D(performance.now()); return { id: currentMap.id, name: currentMap.name, boxes: mapBoxes.length }; },
-      enterPreviewMatch(id) {
-        loadMap(id || 'warehouse');
-        currentRoom = { id: 'PREVIEW', name: 'Предпросмотр', mapId: currentMap.id, maxPlayers: 10, botsEnabled: true };
-        ME.x = -15; ME.y = 0; ME.z = -15; ME.yaw = -2.35; ME.pitch = -0.02; ME.hp = 100; ME.alive = true;
-        spawnWarmupBots(true);
-        inGame = true;
-        $('lobbyShell').classList.add('hidden');
-        $('gameShell').classList.remove('hidden');
-        $('lockHint').style.display = 'none';
-        $('matchRoomInfo').textContent = 'Онлайн-матч · ' + currentMap.name;
-        resize();
-        render3D(performance.now());
-        renderHUD();
-      },
-      switchTab,
-      equip(id) { if (WP[id]) { ME.wp = id; heldNade = null; } },
-      nade(kind) { selectNade(kind); tryThrowHeld(); return { heldNade, belt: Object.assign({}, nadeBelt) }; },
-      giveNades() { refillNades(); },
-      addSkin(wpId, sid) { SV.eqSkins[wpId] = sid; save(); },
-      giveGlove(sid) {
-        const sk = window.MS_CASES.SKINS[Number(sid)];
-        if (!sk || !sk.glove) return null;
-        SV.inv.unshift({ s: sk.id, w: 0, t: 0, uid: 'test_' + Date.now().toString(36) });
-        SV.eqGlove = sk.id; save();
-        if (window.MS3D && window.MS3D.setGlove) window.MS3D.setGlove(getEquippedGlove());
-        return getEquippedGlove();
-      },
-      gloveByName(name) {
-        const sk = window.MS_CASES.SKINS.find(x => x.glove && (x.s === name || x.cat === name));
-        return sk ? sk.id : null;
-      },
-      equippedGlove: () => getEquippedGlove(),
-      look(yaw, pitch) { ME.yaw = yaw; ME.pitch = pitch; },
-      nadeState: () => ({ proj: nadeProj.length, fx: nadeFx.map(f => f.kind), belt: Object.assign({}, nadeBelt), heldNade, flash: flashBlind, haze: smokeHaze, bots: localBots.map(b => Math.round(b.hp)) }),
-      state: () => ({ wp: ME.wp, ld: Object.assign({}, SV.ld), knifeSel: SV.knifeSel, heldNade, crouch: ME.crouch, crouchToggle, eyeK: ME.eyeK || 0, inspect: VM.inspectAt >= 0, drawT: VM.drawT, balance: SV.balance, inv: SV.inv.length, alive: ME.alive, eqGlove: SV.eqGlove }),
-      getState: () => ({ freeCaseUsed: SV.freeCaseUsed, paidCredits: SV.paidCredits, invLen: SV.inv.length, mapCount: window.MS_MAPS.LIST.length }),
-      gfx: () => ({ canvas: [glc.width, glc.height], hud: [hudc.width, hudc.height], css: [window.innerWidth, window.innerHeight], dpr: window.devicePixelRatio, tex: texStats, antialias: gl ? gl.getContextAttributes().antialias : null, map: currentMap.id })
-    };
-  }
-
-  init();
-})();
+        (gsk ? '<button type="button" class="ld-card on" data-glove="' + gsk.id + '"><canvas width="300" height="170" data-sk="' + gsk.id + '"></canvas><div class="ld-name">' + esc(gsk.w) + ' <span class="ld-on">✓ в бою</span></div><div class="ld-skin">' + esc(gsk.s) + '</div></button>' : '') +[Truncated]
