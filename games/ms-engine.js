@@ -763,7 +763,7 @@
         }
         loadMap(currentRoom.mapId);
         ME.x = msg.spawn.x; ME.y = msg.spawn.y; ME.z = msg.spawn.z;
-        ME.yaw = msg.spawn.yaw || 0; ME.pitch = 0; ME.team = msg.spawn.team || 'A';
+        ME.yaw = Math.atan2(ME.x, ME.z); ME.pitch = 0; ME.team = msg.spawn.team || 'A';
         ME.hp = 100; ME.alive = true; ME.scoped = false;
         resetAmmo();
         spawnWarmupBots(currentRoom.botsEnabled);
