@@ -1340,6 +1340,19 @@
     const slot = [3, 2, 4].find(s => SV.ld[s] === id);
     if (slot) switchSlot(slot);
   }
+  function interactDoor() {
+    if (!inGame || !ME.alive) return;
+    let door = null, nearest = 4.4;
+    for (const box of mapBoxes) {
+      if (!box.door) continue;
+      const distance = Math.hypot(ME.x - box.x, ME.z - box.z);
+      if (distance < nearest) { nearest = distance; door = box; }
+    }
+    if (!door) { toast('Подойди ближе к двери'); return; }
+    door.open = !door.open; door.col = !door.open;
+    if (window.MS3D && window.MS3D.setDoorOpen) window.MS3D.setDoorOpen(door.door, door.open);
+    toast(door.open ? 'Дверь открыта' : 'Дверь закрыта');
+  }
 
   /* ================= INPUT ================= */
   const keys = {};
@@ -1520,6 +1533,7 @@
     if (e.code === 'Tab') { showScoreboard = true; e.preventDefault(); }
     if (e.code === 'KeyR') startReload();
     if (e.code === 'KeyF') { vmInspect(); e.preventDefault(); }
+    if (e.code === 'KeyE' && !e.repeat) { interactDoor(); e.preventDefault(); }
     if ((e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') && !e.repeat) { crouchToggle = !crouchToggle; }
     if (e.code === 'ControlLeft' || e.code === 'ControlRight') e.preventDefault();
     if (e.code === 'Digit1') switchPrimary();
