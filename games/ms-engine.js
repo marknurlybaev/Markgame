@@ -10,6 +10,7 @@
     usp:        { id:'usp',        n:'USP-S',        slot:1, cls:'pistol',  cat:'pistol', price:200,  tag:'Глушитель · высокая точность', dmg:30, hs:3.4, rate:0.17, mag:12,  res:36,  rel:1.8, spr:0.008, auto:false, pel:1, rec:0.022, zoom:62, sil:true,  mv:1.00 },
     glock:      { id:'glock',      n:'Glock-18',     slot:1, cls:'pistol',  cat:'pistol', price:200,  tag:'Высокий темп · 20 патронов',   dmg:24, hs:3.4, rate:0.14, mag:20,  res:80,  rel:1.8, spr:0.011, auto:false, pel:1, rec:0.018, zoom:62, sil:false, mv:1.00 },
     fiveseven:  { id:'fiveseven',  n:'Five-SeveN',   slot:1, cls:'pistol',  cat:'pistol', price:500,  tag:'Бронебойный · большой запас',  dmg:33, hs:3.5, rate:0.15, mag:20,  res:100, rel:1.9, spr:0.009, auto:false, pel:1, rec:0.024, zoom:62, sil:false, mv:1.00 },
+    makarov:    { id:'makarov',    n:'Пистолет Макарова', slot:1, cls:'pistol', cat:'pistol', price:500, tag:'Компактный · магазин на 8 патронов', dmg:28, hs:3.3, rate:0.20, mag:8, res:40, rel:1.8, spr:0.010, auto:false, pel:1, rec:0.028, zoom:62, sil:false, mv:1.00 },
     deagle:     { id:'deagle',     n:'Desert Eagle', slot:1, cls:'pistol',  cat:'pistol', price:700,  tag:'Тяжёлый калибр · ваншот в голову', dmg:58, hs:3.6, rate:0.30, mag:7,   res:35,  rel:2.0, spr:0.011, auto:false, pel:1, rec:0.075, zoom:60, sil:false, mv:0.98 },
     // Пистолеты-пулемёты (slot 2)
     mac10:      { id:'mac10',      n:'MAC-10',       slot:2, cls:'smg',     cat:'smg',    price:1050, tag:'Лёгкий и быстрый в ближнем бою', dmg:23, hs:3.0, rate:0.075,mag:30,  res:100, rel:2.1, spr:0.020, auto:true,  pel:1, rec:0.013, zoom:60, sil:false, mv:1.06 },
@@ -24,13 +25,12 @@
     m249:       { id:'m249',       n:'M249',         slot:2, cls:'lmg',     cat:'heavy',  price:4200, tag:'Пулемёт · лента на 100 патронов', dmg:30, hs:3.2, rate:0.080,mag:100, res:200, rel:3.6, spr:0.018, auto:true,  pel:1, rec:0.020, zoom:58, sil:false, mv:0.86 },
     // Штурмовые винтовки (slot 3)
     famas:      { id:'famas',      n:'FAMAS',        slot:3, cls:'rifle',   cat:'rifle',  price:2050, tag:'Булл-пап · высокий темп',      dmg:28, hs:3.6, rate:0.088,mag:25,  res:90,  rel:2.3, spr:0.012, auto:true,  pel:1, rec:0.016, zoom:55, sil:false, mv:0.96 },
-    ak47:       { id:'ak47',       n:'AK-47',        slot:3, cls:'rifle',   cat:'rifle',  price:2700, tag:'Мощный урон · классика',       dmg:36, hs:3.8, rate:0.100,mag:30,  res:90,  rel:2.3, spr:0.015, auto:true,  pel:1, rec:0.025, zoom:55, sil:false, mv:0.95 },
+    ak47:       { id:'ak47',       n:'АВМ',          slot:3, cls:'rifle',   cat:'rifle',  price:2700, tag:'Мощный урон · классика',       dmg:36, hs:3.8, rate:0.100,mag:30,  res:90,  rel:2.3, spr:0.015, auto:true,  pel:1, rec:0.025, zoom:55, sil:false, mv:0.95 },
     m4a1s:      { id:'m4a1s',      n:'M4A1-S',       slot:3, cls:'rifle',   cat:'rifle',  price:2900, tag:'Глушитель · лазерная точность', dmg:31, hs:3.8, rate:0.098,mag:25,  res:100, rel:2.3, spr:0.009, auto:true,  pel:1, rec:0.013, zoom:55, sil:true,  mv:0.96 },
-    m4a4:       { id:'m4a4',       n:'M4A4',         slot:3, cls:'rifle',   cat:'rifle',  price:3100, tag:'Коллиматор · 30 патронов',     dmg:29, hs:3.8, rate:0.088,mag:30,  res:90,  rel:2.4, spr:0.011, auto:true,  pel:1, rec:0.016, zoom:55, sil:false, mv:0.96 },
     aug:        { id:'aug',        n:'AUG',          slot:3, cls:'rifle',   cat:'rifle',  price:3300, tag:'Оптический прицел (ПКМ)',      dmg:32, hs:3.7, rate:0.095,mag:30,  res:90,  rel:2.5, spr:0.008, auto:true,  pel:1, rec:0.015, zoom:36, scope:true, sil:false, mv:0.94 },
     scarl:      { id:'scarl',      n:'SCAR-L',       slot:3, cls:'rifle',   cat:'rifle',  price:3400, tag:'Высокий урон · коллиматор',    dmg:34, hs:3.8, rate:0.094,mag:30,  res:90,  rel:2.4, spr:0.010, auto:true,  pel:1, rec:0.017, zoom:54, sil:false, mv:0.95 },
     // Снайперские винтовки (slot 4)
-    ssg08:      { id:'ssg08',      n:'SSG 08',       slot:4, cls:'sniper',  cat:'sniper', price:1700, tag:'Лёгкая снайперка · оптика ПКМ', dmg:88, hs:3.0, rate:1.15, mag:10,  res:50,  rel:2.8, spr:0.004, auto:false, pel:1, rec:0.055, zoom:26, scope:true, mv:1.00 },
+    ssg08:      { id:'ssg08',      n:'Скаут',        slot:4, cls:'sniper',  cat:'sniper', price:1700, tag:'Лёгкая снайперка · затворная перезарядка', dmg:88, hs:3.0, rate:1.15, mag:10,  res:50,  rel:2.8, spr:0.004, auto:false, pel:1, rec:0.055, zoom:26, scope:true, mv:1.00 },
     svd:        { id:'svd',        n:'SVD Dragunov', slot:4, cls:'sniper',  cat:'sniper', price:3800, tag:'Полуавтомат · оптика ПКМ',     dmg:72, hs:3.2, rate:0.36, mag:10,  res:50,  rel:2.7, spr:0.005, auto:false, pel:1, rec:0.042, zoom:24, scope:true, mv:0.94 },
     awp:        { id:'awp',        n:'AWP',          slot:4, cls:'sniper',  cat:'sniper', price:4750, tag:'Ваншот в тело · оптика ПКМ',   dmg:220,hs:2.0, rate:1.35, mag:5,   res:25,  rel:3.0, spr:0.002, auto:false, pel:1, rec:0.090, zoom:18, scope:true, mv:0.88 },
     // Ножи (slot 5)
@@ -665,7 +665,7 @@
         id: 'bot_' + i, name: names[i], team: ME.team === 'A' ? 'B' : 'A',
         x: pos[i][0], y: 0, z: pos[i][1],
         yaw: 0.7 + i * 1.4, hp: 100, alive: true, respawnAt: 0,
-        dirT: 0, vx: 0, vz: 0, weapon: i === 0 ? 'ak47' : i === 1 ? 'm4a4' : 'mp9',
+        dirT: 0, vx: 0, vz: 0, weapon: i === 0 ? 'ak47' : i === 1 ? 'm4a1s' : 'mp9',
         skin: i === 0 ? { c1: '#ff3b3b' } : null
       });
     }
@@ -2148,20 +2148,20 @@
   function vmSideGun(id, wp, sk) {
     const H = H2;
     const outline = 'rgba(0,0,0,.55)';
-    const ak = id === 'ak47', sniper = wp.cls === 'sniper', smg = wp.cls === 'smg', shotgun = wp.cls === 'shotgun';
-    const pistol = wp.cls === 'pistol', big = id === 'deagle';
+    const ak = id === 'ak47', scout = id === 'ssg08', sniper = wp.cls === 'sniper', smg = wp.cls === 'smg', shotgun = wp.cls === 'shotgun';
+    const pistol = wp.cls === 'pistol', big = id === 'deagle', makarov = id === 'makarov';
     H.save();
     if (pistol) {
       // pistol: side view, muzzle left, slight tilt
       H.translate(10, -10); H.rotate(-0.18); H.scale(1.55, 1.55);
       vmArm(120, 230, 6, 40, 40, false);
       // grip
-      vmPoly([[-30, 0], [-4, 0], [-12, 50], [-40, 48]], vmMetal(-40, 0, -4, 50, id === 'glock' ? '#23282f' : '#33291f'), outline);
+      vmPoly([[-30, 0], [-4, 0], [-12, 50], [-40, 48]], vmMetal(-40, 0, -4, 50, id === 'glock' ? '#23282f' : makarov ? '#705036' : '#33291f'), outline);
       for (let i = 0; i < 5; i++) vmLine(-30 + i, 10 + i * 7, -8 + i, 8 + i * 7, 'rgba(0,0,0,.3)', 1.6);
       vmRR(-36, -8, 92, 11, 2, vmMetal(0, -8, 0, 3, '#262c35'), outline);
       H.strokeStyle = '#1a1f27'; H.lineWidth = 3.5; H.beginPath(); H.moveTo(-8, 2); H.quadraticCurveTo(-6, 20, 12, 17); H.lineTo(14, 2); H.stroke();
       vmLine(2, 3, 4, 13, '#9aa3b2', 2.4);
-      const tl = big ? -32 : -28, th = big ? 26 : 22, len = big ? 104 : 94;
+      const tl = big ? -32 : makarov ? -25 : -28, th = big ? 26 : makarov ? 18 : 22, len = big ? 104 : makarov ? 78 : 94;
       vmRR(-50, tl, len, th, 4, vmSkin(-50, tl, -50 + len, tl + th, sk, big ? '#9aa3b1' : '#3b4350'), outline);
       H.save(); H.beginPath(); H.roundRect(-50, tl, len, th, 4); H.clip();
       H.fillStyle = 'rgba(255,255,255,.30)'; H.fillRect(-50, tl, len, 3.5);
@@ -2189,20 +2189,20 @@
 
   function drawSideFirearm(id, wp, sk) {
     const outline = 'rgba(0,0,0,.55)';
-    const ak = id === 'ak47', sniper = wp.cls === 'sniper', smg = wp.cls === 'smg', shotgun = wp.cls === 'shotgun';
-    const pistol = wp.cls === 'pistol', big = id === 'deagle';
+    const ak = id === 'ak47', scout = id === 'ssg08', sniper = wp.cls === 'sniper', smg = wp.cls === 'smg', shotgun = wp.cls === 'shotgun';
+    const pistol = wp.cls === 'pistol', big = id === 'deagle', makarov = id === 'makarov';
     const wood = ak ? '#8a5528' : '#7a4a22';
     H2.save();
     let muzzle;
     if (pistol) {
       H2.translate(30, -30); H2.rotate(-0.22); H2.scale(1.75, 1.75);
       vmArm(110, 210, -20, 36, 36, false);
-      vmPoly([[-30, 0], [-4, 0], [-12, 50], [-40, 48]], vmMetal(-40, 0, -4, 50, id === 'glock' ? '#23282f' : '#33291f'), outline);
+      vmPoly([[-30, 0], [-4, 0], [-12, 50], [-40, 48]], vmMetal(-40, 0, -4, 50, id === 'glock' ? '#23282f' : makarov ? '#705036' : '#33291f'), outline);
       for (let i = 0; i < 5; i++) vmLine(-30 + i, 10 + i * 7, -8 + i, 8 + i * 7, 'rgba(0,0,0,.3)', 1.6);
       vmRR(-36, -8, 92, 11, 2, vmMetal(0, -8, 0, 3, '#262c35'), outline);
       H2.strokeStyle = '#1a1f27'; H2.lineWidth = 3.5; H2.beginPath(); H2.moveTo(-8, 2); H2.quadraticCurveTo(-6, 20, 12, 17); H2.lineTo(14, 2); H2.stroke();
       vmLine(2, 3, 4, 13, '#9aa3b2', 2.4);
-      const tl = big ? -32 : -28, th = big ? 26 : 22, len = big ? 104 : 94;
+      const tl = big ? -32 : makarov ? -25 : -28, th = big ? 26 : makarov ? 18 : 22, len = big ? 104 : makarov ? 78 : 94;
       vmRR(-50, tl, len, th, 4, vmSkin(-50, tl, -50 + len, tl + th, sk, big ? '#9aa3b1' : '#3b4350'), outline);
       H2.save(); H2.beginPath(); H2.roundRect(-50, tl, len, th, 4); H2.clip();
       H2.fillStyle = 'rgba(255,255,255,.30)'; H2.fillRect(-50, tl, len, 3.5);
@@ -2237,9 +2237,10 @@
       vmLine(-70, -4, -120, -2, '#2a303a', 6); vmLine(-120, -2, -122, 22, '#2a303a', 6);
       vmRR(-124, 18, 10, 10, 2, '#14181f', null);
     } else if (sniper) {
-      vmPoly([[-150, -14], [-72, -12], [-72, 14], [-100, 16], [-106, 34], [-150, 34]], vmMetal(-150, -14, -72, 34, id === 'ssg08' ? wood : '#2f3a2e'), outline);
+      vmPoly([[-150, -14], [-72, -12], [-72, 14], [-100, 16], [-106, 34], [-150, 34]], vmMetal(-150, -14, -72, 34, scout ? '#46553f' : id === 'svd' ? wood : '#2f3a2e'), outline);
       vmRR(-146, -22, 40, 9, 3, '#12161d', null);
       vmRR(-152, -14, 8, 48, 2, '#0e1117', null);
+      if (scout) { vmRR(-144, -27, 48, 7, 3, '#526148', outline); vmRR(-78, -7, 12, 14, 3, '#303840', outline); }
     } else {
       vmPoly([[-146, -12], [-72, -11], [-72, 14], [-138, 20], [-150, 6]], vmMetal(-146, -12, -72, 20, ak ? wood : shotgun ? wood : '#262c35'), outline);
       vmRR(-152, -12, 8, 32, 2, '#0e1117', null);
@@ -2343,7 +2344,7 @@
       H2.fillStyle = lg; H2.beginPath(); H2.ellipse(lx, ly, 4.5, sh / 2 + 2, 0, 0, 7); H2.fill();
       H2.strokeStyle = 'rgba(255,255,255,.35)'; H2.lineWidth = 1.2; H2.stroke();
       vmRR(rx + 40, railY - 12 - sh, 12, 6, 2, '#2c333e', null);
-    } else if (id === 'm4a4' || id === 'mp9' || id === 'm4a1s') {
+    } else if (id === 'mp9' || id === 'm4a1s') {
       vmRR(rx + 30, railY - 8, 10, 8, 1, '#2c333e', null);
       vmRR(rx + 22, railY - 32, 36, 24, 5, vmMetal(0, railY - 32, 0, railY - 8, '#1d222a'), outline);
       H2.fillStyle = 'rgba(120,200,255,.16)'; H2.fillRect(rx + 27, railY - 28, 26, 16);
@@ -2624,12 +2625,12 @@
   const GUN_SHAPE = {
     usp:    { pistol: 1, sil: 1, slide: '#3a4049', frame: '#22262d', len: 150, h: 26 },
     glock:  { pistol: 1, slide: '#2e3238', frame: '#1f2329', len: 140, h: 26 },
+    makarov:{ pistol: 1, slide: '#41454a', frame: '#4f3b2b', len: 124, h: 23 },
     deagle: { pistol: 1, slide: '#9aa3ad', frame: '#2a2e35', len: 165, h: 32, big: 1 },
     mp9:    { smg: 1, body: '#2a2f36', len: 230, mag: 'grip' },
     mac10:  { smg: 1, body: '#30353c', len: 200, mag: 'front', boxy: 1 },
     nova:   { shotgun: 1, body: '#262a30', len: 330, wood: '#7a4a24' },
     ak47:   { rifle: 1, body: '#2c3038', len: 360, wood: '#9a5a2a', curvedMag: 1 },
-    m4a4:   { rifle: 1, body: '#2b3036', len: 350, carry: 1, stock: 'm4' },
     m4a1s:  { rifle: 1, body: '#2b3036', len: 350, carry: 0, sil: 1, stock: 'm4' },
     ssg08:  { sniper: 1, body: '#2d3330', len: 420, scope: 1, poly: '#3b4a3a' },
     awp:    { sniper: 1, body: '#2a3326', len: 470, scope: 1, big: 1, poly: '#3d4d33' }
