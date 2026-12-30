@@ -128,6 +128,17 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
 #lockHint p{font-size:13px;color:#b8c7e4;line-height:1.5}
 
 .chat-box{position:absolute;left:16px;bottom:86px;width:min(360px,70vw);z-index:45;pointer-events:none}
+.voice-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px;pointer-events:auto}
+.voice-controls button{min-height:34px;padding:7px 11px;border:1px solid #36517f;border-radius:9px;background:linear-gradient(135deg,rgba(16,27,52,.96),rgba(8,14,28,.96));color:#dbeafe;font:800 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.3);backdrop-filter:blur(8px);touch-action:none}
+.voice-controls button:hover:not(:disabled){border-color:#38bdf8;color:#fff}
+.voice-controls button:disabled{opacity:.48;cursor:not-allowed}
+.voice-controls button.talking{background:linear-gradient(135deg,#ff5364,#b91c3b);border-color:#ff9aa2;color:#fff;box-shadow:0 0 18px rgba(255,77,90,.45)}
+.voice-controls button.search-on{border-color:#38bdf8;color:#7dd3fc}
+#voiceStatus{padding:6px 9px;border:1px solid rgba(56,189,248,.25);border-radius:8px;background:rgba(8,14,28,.8);color:#b8c7e4;font-size:11px;font-weight:700;backdrop-filter:blur(8px)}
+.chat-search{display:flex;align-items:center;gap:7px;margin:0 0 6px;pointer-events:auto}
+.chat-search input{min-width:0;flex:1;height:34px;padding:6px 10px;border:1px solid rgba(56,189,248,.65);border-radius:9px;background:rgba(8,14,28,.94);color:#fff;font:700 12px system-ui,sans-serif;outline:none}
+.chat-search input:focus{border-color:#7dd3fc;box-shadow:0 0 0 2px rgba(56,189,248,.2)}
+#chatSearchCount{color:#9db4dc;font-size:11px;font-weight:700;white-space:nowrap}
 #chatLog{display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto;margin-bottom:6px}
 .chat-line{background:rgba(10,14,28,.7);padding:4px 9px;border-radius:7px;font-size:13px;line-height:1.35;color:#e6eefc}
 .chat-line.sys{color:#ffd24a}
@@ -496,10 +507,20 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
   <div id="lockHint">
     <div>
       <h3>Нажмите, чтобы управлять прицелом</h3>
-      <p>WASD — движение · Мышь — прицел · ЛКМ — выстрел / бросок · ПКМ — оптика · 1 — выбранное основное оружие · 2 — пистолет · 3 — нож · 4 — следующая граната · F — осмотр · E — дверь рядом · G — гранаты · 6–0 — выбрать тип · R — перезарядка · Tab — табло · Enter — чат · Esc — курсор</p>
+      <p>WASD — движение · Мышь — прицел · ЛКМ — выстрел / бросок · ПКМ — оптика · 1 — выбранное основное оружие · 2 — пистолет · 3 — нож · 4 — следующая граната · F — осмотр · E — дверь рядом · G — гранаты · 6–0 — выбрать тип · R — перезарядка · Tab — табло · Enter — чат · Ctrl+F — поиск в чате · M — микрофон · V — говорить</p>
     </div>
   </div>
   <div class="chat-box">
+    <div class="voice-controls" id="voiceControls">
+      <button type="button" id="voiceToggle" aria-label="Включить или выключить голосовой чат">🎙 Включить голос</button>
+      <button type="button" id="voiceTalk" aria-label="Зажми, чтобы говорить" disabled>Зажми, чтобы говорить</button>
+      <button type="button" id="chatSearchToggle" aria-label="Найти сообщение в чате">🔎 Поиск</button>
+      <span id="voiceStatus">Голос выключен</span>
+    </div>
+    <div class="chat-search hidden" id="chatSearchWrap">
+      <input id="chatSearchInput" type="search" maxlength="80" placeholder="Найти в чате комнаты…">
+      <span id="chatSearchCount"></span>
+    </div>
     <div id="chatLog"></div>
     <div id="chatInputWrap"><input id="chatInput" maxlength="160" placeholder="Сообщение в чат комнаты (Enter — отправить)…"></div>
   </div>
@@ -511,7 +532,7 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
     <button type="button" class="nb" data-nade="smoke"><kbd>0</kbd><i>×1</i><canvas width="100" height="80"></canvas><span>Дым</span></button>
   </div>
   <div id="nadeHint"><b id="nadeHintName">Граната</b><span>Нажми ОГОНЬ / БРОСОК чтобы кинуть · нажми ещё раз на гранату или выбери оружие, чтобы вернуться</span></div>
-  <div id="pcActions"><div><kbd>B</kbd> — закупка оружия</div><div><kbd>1</kbd> основное · <kbd>2</kbd> пистолет · <kbd>3</kbd> нож</div><div><kbd>4</kbd> / <kbd>G</kbd> — следующая граната</div><div><kbd>F</kbd> — осмотр · <kbd>E</kbd> — дверь рядом</div><div id="pcCrouchHint"><kbd>Ctrl</kbd> / <kbd>C</kbd> — присед</div><div><kbd>6–0</kbd> — выбрать тип гранаты</div></div>
+  <div id="pcActions"><div><kbd>B</kbd> — закупка оружия</div><div><kbd>1</kbd> основное · <kbd>2</kbd> пистолет · <kbd>3</kbd> нож</div><div><kbd>4</kbd> / <kbd>G</kbd> — следующая граната</div><div><kbd>F</kbd> — осмотр · <kbd>E</kbd> — дверь рядом</div><div><kbd>M</kbd> — микрофон · <kbd>V</kbd> — говорить</div><div><kbd>Ctrl+F</kbd> — поиск в чате</div><div id="pcCrouchHint"><kbd>Ctrl</kbd> / <kbd>C</kbd> — присед</div><div><kbd>6–0</kbd> — выбрать тип гранаты</div></div>
   <div id="mobileHud" class="hidden">
     <div id="mJoy"><div id="mKnob"></div></div>
     <button type="button" id="mThrow">БРОСИТЬ</button>
@@ -538,11 +559,11 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
 <div id="toast"></div>
 <script src="../js/three.min.js"></script>
 <script src="../js/markgame-account.js"></script>
-<script src="ms-maps.js?v=40"></script>
-<script src="ms-art.js?v=40"></script>
-<script src="ms-cases.js?v=40"></script>
-<script src="ms-3d.js?v=40"></script>
-<script src="ms-engine.js?v=40"></script>
+<script src="ms-maps.js?v=41"></script>
+<script src="ms-art.js?v=41"></script>
+<script src="ms-cases.js?v=41"></script>
+<script src="ms-3d.js?v=41"></script>
+<script src="ms-engine.js?v=41"></script>
 <script>
 (function(){
   var deferred = null;
