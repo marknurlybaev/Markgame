@@ -337,6 +337,20 @@ window.MS_ART = (function(){
     } else {
       poly(g, [[-100, -12], [-62, -11], [-62, 10], [-96, 14], [-102, 4]], ak ? metal(g, -12, 14, WOOD) : metal(g, -12, 14, POLY), 'rgba(0,0,0,.5)');
     }
+    if (m === 'ak47') {
+      // AKR furniture: carved wood grain, steel butt plate and a sharper stock edge.
+      line(g, -96, -6, -70, -5, 'rgba(255,220,160,.34)', 1.2);
+      line(g, -94, 1, -69, 2, 'rgba(40,20,10,.38)', 1.4);
+      line(g, -91, 8, -68, 7, 'rgba(255,220,160,.22)', 1);
+      box(g, -104, -11, 5, 24, '#252a31', 1);
+    }
+    if (m === 'awp') {
+      // Heavy AWM cheek rest and the thumbhole cut into its polymer stock.
+      poly(g, [[-101, -18], [-68, -17], [-67, -10], [-98, -9]], metal(g, -18, -9, '#38443a'), 'rgba(0,0,0,.6)');
+      g.fillStyle = '#151a18'; g.beginPath(); g.ellipse(-83, 13, 9, 5, -0.08, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(202,220,190,.45)'; g.lineWidth = 1; g.beginPath(); g.ellipse(-83, 13, 9, 5, -0.08, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 3; i++) line(g, -102 + i * 2, -8, -102 + i * 2, 11, 'rgba(255,255,255,.22)', 1);
+    }
     // receiver (skinned)
     const rx = -64, rw = smg ? 70 : 78, rh = sniper ? 20 : 24;
     g.fillStyle = skin; rr(g, rx, -rh/2 - 4, rw, rh, 4); g.fill();
@@ -352,6 +366,13 @@ window.MS_ART = (function(){
       line(g, rx + 50, 2, rx + 58, 7, '#b5bcc7', 2.4);
       g.fillStyle = metal(g, rx + 54, rx + 61, '#252b32'); g.beginPath(); g.arc(rx + 60, 8, 4, 0, Math.PI * 2); g.fill();
       line(g, rx + 8, -rh/2 - 4, rx + 28, -rh/2 - 4, 'rgba(255,255,255,.22)', 1.2);
+    }
+    if (m === 'ak47') {
+      // Receiver pins and selector lever give the AKR more recognizable hardware.
+      g.fillStyle = '#a6adb5'; g.beginPath(); g.arc(rx + 13, 7, 2.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(rx + 22, 7, 2.2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#171b20'; g.lineWidth = 3; g.beginPath(); g.moveTo(rx + 3, 6); g.quadraticCurveTo(rx + 5, 18, rx + 19, 16); g.stroke();
+      line(g, rx + 7, -11, rx + 27, -11, 'rgba(255,255,255,.35)', 1);
     }
 
     // handguard
@@ -370,11 +391,24 @@ window.MS_ART = (function(){
     else box(g, bx + bl - 6, -8, 9, 10, DARK, 1);
     if (ak) { poly(g, [[bx + bl - 2, -10], [bx + bl + 8, -14], [bx + bl + 8, 4], [bx + bl - 2, 2]], darkSteel); line(g, bx + bl + 2, -26, bx + bl + 2, -10, '#2a303a', 2.5); }
     else if (!sniper && m !== 'm4a1s') box(g, bx + 4, -16, 3, 10, DARK, 1);
+    if (m === 'awp') {
+      // AWM muzzle brake and folded front bipod with visible steel feet.
+      box(g, bx + bl - 8, -10, 17, 14, metal(g, -10, 4, '#333b43'), 2);
+      for (let i = 0; i < 3; i++) box(g, bx + bl - 5 + i * 5, -7, 2, 7, '#11151a', 1);
+      line(g, hx + 21, 6, hx + 13, 43, '#20262d', 4);
+      line(g, hx + 33, 6, hx + 42, 43, '#20262d', 4);
+      line(g, hx + 10, 43, hx + 17, 43, '#89929d', 2.4);
+      line(g, hx + 39, 43, hx + 46, 43, '#89929d', 2.4);
+    }
 
     // magazine
     if (ak) {
       g.fillStyle = metal(g, 6, 50, '#6b3f1d'); g.beginPath(); g.moveTo(-22, 6); g.lineTo(-2, 6); g.quadraticCurveTo(-2, 34, -16, 54); g.lineTo(-36, 48); g.quadraticCurveTo(-24, 30, -22, 6); g.fill();
       g.strokeStyle = 'rgba(0,0,0,.5)'; g.stroke();
+      if (m === 'ak47') {
+        line(g, -20, 13, -28, 42, 'rgba(255,220,160,.32)', 1.2);
+        line(g, -14, 15, -22, 47, 'rgba(40,20,10,.42)', 1.4);
+      }
     } else if (m === 'p90') {
       box(g, -40, -24, 60, 8, 'rgba(180,200,220,.35)', 2);
     } else {
@@ -402,6 +436,13 @@ window.MS_ART = (function(){
       lg.addColorStop(0, '#bfe6ff'); lg.addColorStop(0.5, '#3b82c4'); lg.addColorStop(1, '#0b1a2a');
       g.fillStyle = lg; g.beginPath(); g.ellipse(rx + (big ? 80 : 68), railY - (big ? 10 : 8), 3.5, big ? 9 : 7, 0, 0, 7); g.fill();
       box(g, rx + 20, railY - 6, 6, 6, '#2c333e', 1); box(g, rx + 52, railY - 6, 6, 6, '#2c333e', 1);
+      if (m === 'awp') {
+        // Machined scope rings and the adjustment turret on the AWM optic.
+        box(g, rx + 15, railY - 19, 6, 18, metal(g, railY - 19, railY - 1, '#68717d'), 2);
+        box(g, rx + 64, railY - 19, 6, 18, metal(g, railY - 19, railY - 1, '#68717d'), 2);
+        box(g, rx + 38, railY - 24, 18, 7, metal(g, railY - 24, railY - 17, '#3b424c'), 2);
+        line(g, rx + 47, railY - 24, rx + 47, railY - 30, '#7d8794', 2);
+      }
     } else if (m === 'mp9' || m === 'famas' || m === 'mp7' || m === 'vector' || m === 'scarl') {
       box(g, rx + 22, railY - 6, 8, 6, '#2c333e', 1);
       g.fillStyle = metal(g, railY - 24, railY - 6, '#1d222a'); rr(g, rx + 16, railY - 24, 28, 18, 4); g.fill();
