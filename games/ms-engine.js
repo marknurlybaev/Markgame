@@ -25,14 +25,14 @@
     m249:       { id:'m249',       n:'M249',         slot:2, cls:'lmg',     cat:'heavy',  price:4200, tag:'Пулемёт · лента на 100 патронов', dmg:30, hs:3.2, rate:0.080,mag:100, res:200, rel:3.6, spr:0.018, auto:true,  pel:1, rec:0.020, zoom:58, sil:false, mv:0.86 },
     // Штурмовые винтовки (slot 3)
     famas:      { id:'famas',      n:'FAMAS',        slot:3, cls:'rifle',   cat:'rifle',  price:2050, tag:'Булл-пап · высокий темп',      dmg:28, hs:3.6, rate:0.088,mag:25,  res:90,  rel:2.3, spr:0.012, auto:true,  pel:1, rec:0.016, zoom:55, sil:false, mv:0.96 },
-    ak47:       { id:'ak47',       n:'АВМ',          slot:3, cls:'rifle',   cat:'rifle',  price:2700, tag:'Мощный урон · классика',       dmg:36, hs:3.8, rate:0.100,mag:30,  res:90,  rel:2.3, spr:0.015, auto:true,  pel:1, rec:0.025, zoom:55, sil:false, mv:0.95 },
+    ak47:       { id:'ak47',       n:'AKR',          slot:3, cls:'rifle',   cat:'rifle',  price:2700, tag:'Мощный урон · классика',       dmg:36, hs:3.8, rate:0.100,mag:30,  res:90,  rel:2.3, spr:0.015, auto:true,  pel:1, rec:0.025, zoom:55, sil:false, mv:0.95 },
     m4a1s:      { id:'m4a1s',      n:'M4A1-S',       slot:3, cls:'rifle',   cat:'rifle',  price:2900, tag:'Глушитель · лазерная точность', dmg:31, hs:3.8, rate:0.098,mag:25,  res:100, rel:2.3, spr:0.009, auto:true,  pel:1, rec:0.013, zoom:55, sil:true,  mv:0.96 },
     aug:        { id:'aug',        n:'AUG',          slot:3, cls:'rifle',   cat:'rifle',  price:3300, tag:'Оптический прицел (ПКМ)',      dmg:32, hs:3.7, rate:0.095,mag:30,  res:90,  rel:2.5, spr:0.008, auto:true,  pel:1, rec:0.015, zoom:36, scope:true, sil:false, mv:0.94 },
     scarl:      { id:'scarl',      n:'SCAR-L',       slot:3, cls:'rifle',   cat:'rifle',  price:3400, tag:'Высокий урон · коллиматор',    dmg:34, hs:3.8, rate:0.094,mag:30,  res:90,  rel:2.4, spr:0.010, auto:true,  pel:1, rec:0.017, zoom:54, sil:false, mv:0.95 },
     // Снайперские винтовки (slot 4)
     ssg08:      { id:'ssg08',      n:'Скаут',        slot:4, cls:'sniper',  cat:'sniper', price:1700, tag:'Лёгкая снайперка · затворная перезарядка', dmg:88, hs:3.0, rate:1.15, mag:10,  res:50,  rel:2.8, spr:0.004, auto:false, pel:1, rec:0.055, zoom:26, scope:true, mv:1.00 },
     svd:        { id:'svd',        n:'SVD Dragunov', slot:4, cls:'sniper',  cat:'sniper', price:3800, tag:'Полуавтомат · оптика ПКМ',     dmg:72, hs:3.2, rate:0.36, mag:10,  res:50,  rel:2.7, spr:0.005, auto:false, pel:1, rec:0.042, zoom:24, scope:true, mv:0.94 },
-    awp:        { id:'awp',        n:'AWP',          slot:4, cls:'sniper',  cat:'sniper', price:4750, tag:'Ваншот в тело · оптика ПКМ',   dmg:220,hs:2.0, rate:1.35, mag:5,   res:25,  rel:3.0, spr:0.002, auto:false, pel:1, rec:0.090, zoom:18, scope:true, mv:0.88 },
+    awp:        { id:'awp',        n:'AWM',          slot:4, cls:'sniper',  cat:'sniper', price:4750, tag:'Ваншот в тело · оптика ПКМ',   dmg:220,hs:2.0, rate:1.35, mag:5,   res:25,  rel:3.0, spr:0.002, auto:false, pel:1, rec:0.090, zoom:18, scope:true, mv:0.88 },
     // Ножи (slot 5)
     bayonet:    { id:'bayonet',    n:'Штык-нож M9',  slot:5, cls:'knife',   cat:'knife',  price:0,    tag:'Ближний бой',                  dmg:55, hs:1.0, rate:0.45, mag:0,   res:0,   rel:0,   spr:0,     auto:true,  pel:1, rec:0,     zoom:70, melee:true, mv:1.14 },
     karambit:   { id:'karambit',   n:'Керамбит',     slot:5, cls:'knife',   cat:'knife',  price:0,    tag:'Ближний бой',                  dmg:60, hs:1.0, rate:0.42, mag:0,   res:0,   rel:0,   spr:0,     auto:true,  pel:1, rec:0,     zoom:70, melee:true, mv:1.14 },
@@ -739,6 +739,220 @@
 
   /* ================= WEBSOCKET MULTIPLAYER ================= */
   let ws = null, roomsCache = [], reconTimer = null;
+  const VOICE_MARK = '~msvc1~';
+  let voiceEnabled = false, voiceTalking = false, voicePending = false, voiceStream = null;
+  const voicePeers = new Map(), voiceAudio = new Map(), voiceParts = new Map(), voiceOrphanIce = new Map();
+  const chatArchive = [];
+
+  function voiceUpdateUI(extra) {
+    const toggle = $('voiceToggle'), talk = $('voiceTalk'), status = $('voiceStatus');
+    if (toggle) toggle.textContent = voiceEnabled ? '🎙 Выключить голос' : '🎙 Включить голос';
+    if (toggle) toggle.disabled = voicePending;
+    if (talk) {
+      talk.disabled = !voiceEnabled;
+      talk.textContent = voiceTalking ? '🔴 Говоришь — отпусти' : 'Зажми, чтобы говорить';
+      talk.classList.toggle('talking', voiceTalking);
+    }
+    if (status) {
+      const connected = [...voicePeers.values()].filter(p => p.pc.connectionState === 'connected').length;
+      status.textContent = extra || (voiceEnabled ? 'V / кнопка · игроков на связи: ' + connected : 'Голос выключен');
+    }
+  }
+  function voiceSetTalking(value) {
+    voiceTalking = Boolean(value && voiceEnabled);
+    if (voiceStream) voiceStream.getAudioTracks().forEach(t => { t.enabled = voiceTalking; });
+    voiceUpdateUI();
+  }
+  function voiceEncode(text) {
+    const bytes = new TextEncoder().encode(text); let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function voiceDecode(text) {
+    const b64 = text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - text.length % 4) % 4);
+    const binary = atob(b64), bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function sendVoiceSignal(to, packet) {
+    if (!ws || ws.readyState !== 1 || selfId == null || to == null) return;
+    let encoded;
+    try { encoded = voiceEncode(JSON.stringify(packet)); } catch (e) { return; }
+    const from = encodeURIComponent(String(selfId)), target = encodeURIComponent(String(to));
+    const messageId = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const size = 42, total = Math.ceil(encoded.length / size);
+    for (let i = 0; i < total; i++) {
+      const text = VOICE_MARK + from + '|' + target + '|' + messageId + '|' + (i + 1) + '|' + total + '|' + encoded.slice(i * size, (i + 1) * size);
+      setTimeout(() => sendWS({ type: 'chat', text }), i * 48);
+    }
+  }
+  function receiveVoiceSignal(text) {
+    if (typeof text !== 'string' || !text.startsWith(VOICE_MARK)) return false;
+    try {
+      const parts = text.slice(VOICE_MARK.length).split('|');
+      if (parts.length < 6) return true;
+      const from = decodeURIComponent(parts[0]), to = decodeURIComponent(parts[1]);
+      const messageId = parts[2], part = Number(parts[3]), total = Number(parts[4]);
+      if (to !== String(selfId) || from === String(selfId) || !Number.isInteger(part) || !Number.isInteger(total) || total < 1 || total > 120 || part < 1 || part > total) return true;
+      const key = from + '|' + to + '|' + messageId;
+      let entry = voiceParts.get(key);
+      if (!entry) {
+        entry = { total, chunks: new Array(total) };
+        voiceParts.set(key, entry);
+        setTimeout(() => voiceParts.delete(key), 20000);
+      }
+      if (entry.total !== total) { voiceParts.delete(key); return true; }
+      entry.chunks[part - 1] = parts.slice(5).join('|');
+      if (entry.chunks.every(chunk => typeof chunk === 'string')) {
+        voiceParts.delete(key);
+        const packet = JSON.parse(voiceDecode(entry.chunks.join('')));
+        handleVoicePacket(from, packet);
+      }
+    } catch (e) {}
+    return true;
+  }
+  function closeVoicePeer(peerId, tellPeer) {
+    const entry = voicePeers.get(String(peerId));
+    if (tellPeer) sendVoiceSignal(peerId, { k: 'bye' });
+    if (entry) { entry.pc.ontrack = null; entry.pc.close(); voicePeers.delete(String(peerId)); }
+    const audio = voiceAudio.get(String(peerId));
+    if (audio) { audio.pause(); audio.srcObject = null; audio.remove(); voiceAudio.delete(String(peerId)); }
+    voiceOrphanIce.delete(String(peerId));
+    voiceUpdateUI();
+  }
+  function makeVoicePeer(peerId, offerer) {
+    peerId = String(peerId);
+    if (!voiceEnabled || !voiceStream || voicePeers.has(peerId) || !window.RTCPeerConnection) return null;
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    const entry = { pc, pendingIce: [] };
+    voicePeers.set(peerId, entry);
+    const orphan = voiceOrphanIce.get(peerId);
+    if (orphan) { entry.pendingIce.push(...orphan); voiceOrphanIce.delete(peerId); }
+    voiceStream.getTracks().forEach(track => { track.enabled = voiceTalking; pc.addTrack(track, voiceStream); });
+    pc.onicecandidate = event => { if (event.candidate) sendVoiceSignal(peerId, { k: 'ice', c: event.candidate.toJSON ? event.candidate.toJSON() : event.candidate }); };
+    pc.ontrack = event => {
+      let audio = voiceAudio.get(peerId);
+      if (!audio) {
+        audio = document.createElement('audio'); audio.autoplay = true; audio.playsInline = true;
+        audio.setAttribute('aria-hidden', 'true'); document.body.appendChild(audio); voiceAudio.set(peerId, audio);
+      }
+      if (event.streams && event.streams[0]) audio.srcObject = event.streams[0];
+      const play = audio.play(); if (play && play.catch) play.catch(() => {});
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') closeVoicePeer(peerId, false);
+      else voiceUpdateUI();
+    };
+    if (offerer) {
+      pc.createOffer().then(offer => pc.setLocalDescription(offer)).then(() => {
+        sendVoiceSignal(peerId, { k: 'offer', s: pc.localDescription.sdp });
+      }).catch(() => { closeVoicePeer(peerId, false); voiceUpdateUI('Не удалось запустить соединение'); });
+    }
+    voiceUpdateUI();
+    return entry;
+  }
+  function flushVoiceIce(entry) {
+    if (!entry || !entry.pc.remoteDescription) return;
+    for (const candidate of entry.pendingIce.splice(0)) entry.pc.addIceCandidate(candidate).catch(() => {});
+  }
+  function handleVoicePacket(from, packet) {
+    if (!voiceEnabled || !packet || !packet.k) return;
+    const peerId = String(from), localId = String(selfId);
+    if (packet.k === 'bye') { closeVoicePeer(peerId, false); return; }
+    if (packet.k === 'hello') {
+      if (localId.localeCompare(peerId) < 0 && !voicePeers.has(peerId)) makeVoicePeer(peerId, true);
+      return;
+    }
+    if (packet.k === 'offer') {
+      let entry = voicePeers.get(peerId);
+      if (entry && entry.pc.signalingState === 'have-local-offer') {
+        if (localId.localeCompare(peerId) < 0) return;
+        closeVoicePeer(peerId, false); entry = null;
+      }
+      entry = entry || makeVoicePeer(peerId, false);
+      if (!entry) return;
+      entry.pc.setRemoteDescription({ type: 'offer', sdp: packet.sdp }).then(() => {
+        flushVoiceIce(entry); return entry.pc.createAnswer();
+      }).then(answer => entry.pc.setLocalDescription(answer)).then(() => {
+        sendVoiceSignal(peerId, { k: 'answer', s: entry.pc.localDescription.sdp });
+      }).catch(() => closeVoicePeer(peerId, false));
+      return;
+    }
+    const entry = voicePeers.get(peerId);
+    if (!entry) {
+      if (packet.k === 'ice' && packet.c) {
+        const ice = voiceOrphanIce.get(peerId) || [];
+        if (ice.length < 20) ice.push(packet.c);
+        voiceOrphanIce.set(peerId, ice);
+        setTimeout(() => { if (voiceOrphanIce.get(peerId) === ice) voiceOrphanIce.delete(peerId); }, 15000);
+      }
+      return;
+    }
+    if (packet.k === 'answer') {
+      entry.pc.setRemoteDescription({ type: 'answer', sdp: packet.s }).then(() => flushVoiceIce(entry)).catch(() => closeVoicePeer(peerId, false));
+    } else if (packet.k === 'ice' && packet.c) {
+      if (entry.pc.remoteDescription) entry.pc.addIceCandidate(packet.c).catch(() => {});
+      else entry.pendingIce.push(packet.c);
+    }
+  }
+  function announceVoicePeer(peerId) {
+    if (voiceEnabled && peerId != null) sendVoiceSignal(peerId, { k: 'hello' });
+  }
+  async function toggleVoice() {
+    if (voicePending) return;
+    if (voiceEnabled) { stopVoice(true); return; }
+    if (!inGame || !currentRoom) { toast('Сначала войди в комнату'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { voiceUpdateUI('Браузер не поддерживает микрофон'); return; }
+    voicePending = true;
+    voiceUpdateUI('Запрашиваю доступ к микрофону…');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      if (!inGame || !currentRoom) { stream.getTracks().forEach(track => track.stop()); voicePending = false; voiceUpdateUI(); return; }
+      voiceStream = stream;
+      voiceEnabled = true; voiceTalking = false; voiceStream.getAudioTracks().forEach(t => { t.enabled = false; });
+      voicePending = false;
+      voiceUpdateUI('Микрофон готов · зажми V или кнопку');
+      for (const id of remotePlayers.keys()) announceVoicePeer(id);
+    } catch (e) {
+      voiceStream = null;
+      voicePending = false;
+      voiceUpdateUI(e && e.name === 'NotAllowedError' ? 'Разреши микрофон в браузере' : 'Не получилось включить микрофон');
+    }
+  }
+  function stopVoice(notifyPeers) {
+    if (notifyPeers) for (const id of voicePeers.keys()) sendVoiceSignal(id, { k: 'bye' });
+    voiceTalking = false; voiceEnabled = false; voicePending = false;
+    for (const entry of voicePeers.values()) entry.pc.close();
+    voicePeers.clear();
+    for (const audio of voiceAudio.values()) { audio.pause(); audio.srcObject = null; audio.remove(); }
+    voiceAudio.clear(); voiceParts.clear(); voiceOrphanIce.clear();
+    if (voiceStream) voiceStream.getTracks().forEach(track => track.stop());
+    voiceStream = null;
+    voiceUpdateUI();
+  }
+  function initVoiceControls() {
+    const toggle = $('voiceToggle'), talk = $('voiceTalk');
+    const searchToggle = $('chatSearchToggle'), searchWrap = $('chatSearchWrap'), searchInput = $('chatSearchInput');
+    if (toggle) toggle.addEventListener('click', toggleVoice);
+    if (talk) {
+      const start = e => { if (!voiceEnabled) return; e.preventDefault(); talk.setPointerCapture?.(e.pointerId); voiceSetTalking(true); };
+      const stop = () => voiceSetTalking(false);
+      talk.addEventListener('pointerdown', start); talk.addEventListener('pointerup', stop);
+      talk.addEventListener('pointercancel', stop); talk.addEventListener('lostpointercapture', stop);
+      talk.addEventListener('contextmenu', e => e.preventDefault());
+    }
+    if (searchToggle && searchWrap && searchInput) {
+      searchToggle.addEventListener('click', () => {
+        const opening = searchWrap.classList.contains('hidden');
+        searchWrap.classList.toggle('hidden', !opening);
+        searchToggle.classList.toggle('search-on', opening);
+        if (opening) searchInput.focus();
+        else { searchInput.value = ''; renderChatLines(); }
+      });
+      searchInput.addEventListener('input', renderChatLines);
+    }
+    voiceUpdateUI();
+  }
 
   function wsUrl() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -796,6 +1010,7 @@
         if (msg.player && msg.player.id !== selfId) {
           remotePlayers.set(msg.player.id, Object.assign({ tx: msg.player.x, ty: msg.player.y, tz: msg.player.z, tyaw: msg.player.yaw }, msg.player));
           addChatLine('Система', msg.player.name + ' вошёл в матч', 'sys');
+          announceVoicePeer(msg.player.id);
         }
         if (msg.scoreboard) scoreboard = msg.scoreboard;
         break;
@@ -804,6 +1019,7 @@
           const p = remotePlayers.get(msg.id);
           if (p) addChatLine('Система', p.name + ' покинул матч', 'sys');
           remotePlayers.delete(msg.id);
+          closeVoicePeer(msg.id, false);
         }
         if (msg.scoreboard) scoreboard = msg.scoreboard;
         break;
@@ -863,6 +1079,7 @@
         if (msg.id !== selfId && NADE_INFO[msg.kind] && inGame) throwNade(msg.kind, true, msg);
         break;
       case 'chat':
+        if (receiveVoiceSignal(msg.text)) break;
         addChatLine(msg.name, msg.text, msg.team === 'A' ? 'a' : 'b');
         break;
     }
@@ -1523,6 +1740,10 @@
 
   window.addEventListener('keydown', (e) => {
     if (!inGame) return;
+    if (e.target === $('chatSearchInput')) {
+      if (e.code === 'Escape') { $('chatSearchWrap').classList.add('hidden'); $('chatSearchToggle').classList.remove('search-on'); $('chatSearchInput').value = ''; renderChatLines(); e.preventDefault(); }
+      return;
+    }
     if (e.code === 'Enter') {
       if (!chatOpen) {
         chatOpen = true;
@@ -1544,11 +1765,19 @@
       if (e.code === 'Escape') { chatOpen = false; $('chatInputWrap').classList.remove('on'); }
       return;
     }
+    if (e.ctrlKey && e.code === 'KeyF' && !buyMenuOpen) {
+      const searchWrap = $('chatSearchWrap');
+      searchWrap.classList.remove('hidden'); $('chatSearchToggle').classList.add('search-on');
+      if (document.pointerLockElement) document.exitPointerLock();
+      $('chatSearchInput').focus(); e.preventDefault(); return;
+    }
+    if (e.code === 'KeyM' && !buyMenuOpen && !e.repeat) { toggleVoice(); e.preventDefault(); return; }
     if (e.code === 'KeyB' && !e.repeat) { toggleBuyMenu(); e.preventDefault(); return; }
     if (buyMenuOpen) {
       if (e.code === 'Escape') { closeBuyMenu(true); e.preventDefault(); }
       return;
     }
+    if (e.code === 'KeyV' && voiceEnabled) { voiceSetTalking(true); e.preventDefault(); return; }
     keys[e.code] = true;
     if (e.code === 'Tab') { showScoreboard = true; e.preventDefault(); }
     if (e.code === 'KeyR') startReload();
@@ -1567,7 +1796,12 @@
     if (e.code === 'Digit9') selectNade('decoy');
     if (e.code === 'Digit0') selectNade('smoke');
   });
-  window.addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'Tab') showScoreboard = false; });
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+    if (e.code === 'KeyV') voiceSetTalking(false);
+    if (e.code === 'Tab') showScoreboard = false;
+  });
+  window.addEventListener('blur', () => voiceSetTalking(false));
 
   glc.addEventListener('mousedown', (e) => {
     if (!inGame || chatOpen || buyMenuOpen) return;
@@ -2820,6 +3054,15 @@
       vBox(-3, 3, hgt * 0.5, hgt * 0.95, recZ0 + 20, recZ0 + 30, '#1b1f25');
     }
     if (S.scope) vScope3(recZ0 + 10, recZ1 + (S.big ? 120 : 100), hgt * 0.5 + (S.big ? 34 : 28), S.big ? 22 : 17, S.big);
+    if (id === 'awp') {
+      // Folded bipod on the AWM adds a distinct silhouette beneath its long fore-end.
+      const hingeZ = L * 0.63, footZ = L * 0.83;
+      vBox(-hw * 0.7, hw * 0.7, -hgt * 0.42, -hgt * 0.18, hingeZ - 8, hingeZ + 8, '#3b424b');
+      vLine3([-hw * 0.45, -hgt * 0.25, hingeZ], [-hw * 1.45, -hgt * 1.8, footZ], '#252a31', 5);
+      vLine3([hw * 0.45, -hgt * 0.25, hingeZ], [hw * 1.45, -hgt * 1.8, footZ], '#252a31', 5);
+      vLine3([-hw * 1.45 - 4, -hgt * 1.8, footZ], [-hw * 1.45 + 4, -hgt * 1.8, footZ], '#8b95a3', 3);
+      vLine3([hw * 1.45 - 4, -hgt * 1.8, footZ], [hw * 1.45 + 4, -hgt * 1.8, footZ], '#8b95a3', 3);
+    }
 
     // barrel
     const bZ0 = hgZ1, bZ1 = L;
@@ -3512,14 +3755,21 @@
     $('lobbyShell').classList.add('hidden');
     $('gameShell').classList.remove('hidden');
     $('matchRoomInfo').textContent = currentRoom.name + ' · ' + currentMap.name;
+    chatArchive.length = 0;
+    $('chatSearchInput').value = '';
+    $('chatSearchWrap').classList.add('hidden');
+    $('chatSearchToggle').classList.remove('search-on');
     $('chatLog').innerHTML = '';
     for (const c of chatHist) addChatLine(c.name, c.text, c.team === 'A' ? 'a' : 'b');
+    voiceUpdateUI();
     if (MOBILE) $('mobileHud').classList.remove('hidden');
     else $('lockHint').style.display = 'flex';
     resize();
   }
 
   function exitMatchUI() {
+    stopVoice(true);
+    chatArchive.length = 0;
     inGame = false; firing = false; chatOpen = false; buyMenuOpen = false; ME.scoped = false;
     const bm = $('buyMenu'); if (bm) bm.classList.remove('open');
     if (document.pointerLockElement) document.exitPointerLock();
@@ -3532,13 +3782,22 @@
   }
 
   function addChatLine(name, text, cls) {
+    if (typeof text === 'string' && text.startsWith(VOICE_MARK)) return;
+    chatArchive.push({ name: String(name || 'Игрок'), text: String(text || ''), cls: cls || '' });
+    if (chatArchive.length > 500) chatArchive.splice(0, chatArchive.length - 500);
+    renderChatLines();
+  }
+
+  function renderChatLines() {
     const log = $('chatLog');
     if (!log) return;
-    const div = document.createElement('div');
-    div.className = 'chat-line ' + (cls || '');
-    div.innerHTML = '<b>' + esc(name) + ':</b> ' + esc(text);
-    log.appendChild(div);
-    while (log.children.length > 12) log.removeChild(log.firstChild);
+    const query = ($('chatSearchInput')?.value || '').trim().toLocaleLowerCase('ru');
+    const matches = query ? chatArchive.filter(c => (c.name + ' ' + c.text).toLocaleLowerCase('ru').includes(query)) : chatArchive;
+    const rows = query ? matches.slice(-40) : matches.slice(-12);
+    log.innerHTML = rows.map(c => '<div class="chat-line ' + esc(c.cls) + '"><b>' + esc(c.name) + ':</b> ' + esc(c.text) + '</div>').join('');
+    if (query && !rows.length) log.innerHTML = '<div class="chat-line sys">Ничего не найдено</div>';
+    const count = $('chatSearchCount');
+    if (count) count.textContent = query ? (matches.length + ' найдено') : '';
     log.scrollTop = log.scrollHeight;
   }
 
@@ -4083,6 +4342,7 @@
     initGL();
     if (gl) initAniso();
     initMobileControls();
+    initVoiceControls();
     loadMap('warehouse');
     resize();
 
