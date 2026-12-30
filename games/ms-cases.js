@@ -20,8 +20,8 @@ window.MS_CASES = (function(){
   const MODELS = {
     glock:'Glock-18', usp:'USP-S', p250:'P250', deagle:'Desert Eagle', fiveseven:'Five-SeveN', makarov:'Пистолет Макарова',
     mp9:'MP9', mac10:'MAC-10', ump45:'UMP-45', p90:'P90', nova:'Nova',
-    ak47:'АВМ', m4a1s:'M4A1-S', galil:'Galil AR', famas:'FAMAS',
-    awp:'AWP', ssg08:'Скаут',
+    ak47:'AKR', m4a1s:'M4A1-S', galil:'Galil AR', famas:'FAMAS',
+    awp:'AWM', ssg08:'Скаут',
     karambit:'Керамбит', butterfly:'Нож-бабочка', m9:'Штык-нож M9', bowie:'Нож Боуи', daggers:'Тычковые ножи', navaja:'Наваха', skeleton:'Скелетный нож', fairbairn:'Фэрберна — Сайкса', kris:'Крис', kabar:'KA-BAR',
     sport:'Спортивные перчатки', hydra:'Перчатки «Гидра»', driver:'Водительские перчатки', moto:'Мотоциклетные перчатки'
   };
