@@ -507,13 +507,13 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
   <div id="lockHint">
     <div>
       <h3>Нажмите, чтобы управлять прицелом</h3>
-      <p>WASD — движение · Мышь — прицел · ЛКМ — выстрел / бросок · ПКМ — оптика · 1 — выбранное основное оружие · 2 — пистолет · 3 — нож · 4 — следующая граната · F — осмотр · E — дверь рядом · G — гранаты · 6–0 — выбрать тип · R — перезарядка · Tab — табло · Enter — чат · Ctrl+F — поиск в чате · M — микрофон · V — говорить</p>
+      <p>WASD — движение · Мышь — прицел · ЛКМ — выстрел / бросок · ПКМ — оптика · 1 — выбранное основное оружие · 2 — пистолет · 3 — нож · 4 — следующая граната · F — осмотр · E — дверь рядом · G — гранаты · 6–0 — выбрать тип · R — перезарядка · Tab — табло · Enter — чат · Ctrl+F — поиск в чате · Держи C — говорить</p>
     </div>
   </div>
   <div class="chat-box">
     <div class="voice-controls" id="voiceControls">
       <button type="button" id="voiceToggle" aria-label="Включить или выключить голосовой чат">🎙 Включить голос</button>
-      <button type="button" id="voiceTalk" aria-label="Зажми, чтобы говорить" disabled>Зажми, чтобы говорить</button>
+      <button type="button" id="voiceTalk" aria-label="Включить микрофон" disabled>🎙 Микрофон</button>
       <button type="button" id="chatSearchToggle" aria-label="Найти сообщение в чате">🔎 Поиск</button>
       <span id="voiceStatus">Голос выключен</span>
     </div>
@@ -532,7 +532,7 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
     <button type="button" class="nb" data-nade="smoke"><kbd>0</kbd><i>×1</i><canvas width="100" height="80"></canvas><span>Дым</span></button>
   </div>
   <div id="nadeHint"><b id="nadeHintName">Граната</b><span>Нажми ОГОНЬ / БРОСОК чтобы кинуть · нажми ещё раз на гранату или выбери оружие, чтобы вернуться</span></div>
-  <div id="pcActions"><div><kbd>B</kbd> — закупка оружия</div><div><kbd>1</kbd> основное · <kbd>2</kbd> пистолет · <kbd>3</kbd> нож</div><div><kbd>4</kbd> / <kbd>G</kbd> — следующая граната</div><div><kbd>F</kbd> — осмотр · <kbd>E</kbd> — дверь рядом</div><div><kbd>M</kbd> — микрофон · <kbd>V</kbd> — говорить</div><div><kbd>Ctrl+F</kbd> — поиск в чате</div><div id="pcCrouchHint"><kbd>Ctrl</kbd> / <kbd>C</kbd> — присед</div><div><kbd>6–0</kbd> — выбрать тип гранаты</div></div>
+  <div id="pcActions"><div><kbd>B</kbd> — закупка оружия</div><div><kbd>1</kbd> основное · <kbd>2</kbd> пистолет · <kbd>3</kbd> нож</div><div><kbd>4</kbd> / <kbd>G</kbd> — следующая граната</div><div><kbd>F</kbd> — осмотр · <kbd>E</kbd> — дверь рядом</div><div><kbd>C</kbd> удерживать — говорить</div><div><kbd>Ctrl+F</kbd> — поиск в чате</div><div id="pcCrouchHint"><kbd>Ctrl</kbd> — присед</div><div><kbd>6–0</kbd> — выбрать тип гранаты</div></div>
   <div id="mobileHud" class="hidden">
     <div id="mJoy"><div id="mKnob"></div></div>
     <button type="button" id="mThrow">БРОСИТЬ</button>
@@ -559,11 +559,11 @@ html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-s
 <div id="toast"></div>
 <script src="../js/three.min.js"></script>
 <script src="../js/markgame-account.js"></script>
-<script src="ms-maps.js?v=41"></script>
-<script src="ms-art.js?v=41"></script>
-<script src="ms-cases.js?v=41"></script>
-<script src="ms-3d.js?v=41"></script>
-<script src="ms-engine.js?v=41"></script>
+<script src="ms-maps.js?v=42"></script>
+<script src="ms-art.js?v=42"></script>
+<script src="ms-cases.js?v=42"></script>
+<script src="ms-3d.js?v=42"></script>
+<script src="ms-engine.js?v=42"></script>
 <script>
 (function(){
   var deferred = null;
