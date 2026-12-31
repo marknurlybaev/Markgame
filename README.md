@@ -1,10 +1,10 @@
-# MarkGame и Mark Strike
+# MarkGames и Mark Strike
 
-Исходный код продакшен-сайта MarkGame и онлайн 3D-шутера Mark Strike. Коммиты в ветку `main` автоматически деплоятся на живой VPS MarkGame / Mark Strike.
+Исходный код продакшен-сайта MarkGames и онлайн 3D-шутера Mark Strike. Коммиты в ветку `main` автоматически деплоятся на живой VPS MarkGames / Mark Strike.
 
 ## Структура
 
-- `index.html` — главная страница MarkGame со списком игр.
+- `index.html` — главная страница MarkGames со списком игр.
 - `common.css`, `common.js` — общие стили, звук и сохранение рекордов.
 - `privacy.html` — политика конфиденциальности Mark Strike.
 - `sw.js`, `markstrike.webmanifest`, `icon-*.png` — PWA Mark Strike (установка на Android и Windows).
@@ -19,7 +19,7 @@
 - `games/ms-cases.js` — кейсы, редкости, износ, StatTrak и каталог скинов.
 - `games/ms-maps.js` — 10 карт Mark Strike, процедурные текстуры и превью.
 - `games/cases.html` — редирект на кейсы внутри Mark Strike.
-- `games/racer.html`, `games/shooter.html`, `games/sias.html`, `games/survival.html`, `games/drag.html`, `games/aim.html` — остальные браузерные игры MarkGame.
+- `games/racer.html`, `games/shooter.html`, `games/sias.html`, `games/survival.html`, `games/drag.html`, `games/aim.html` — остальные браузерные игры MarkGames.
 
 ## Деплой
 
