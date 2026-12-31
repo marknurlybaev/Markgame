@@ -399,7 +399,7 @@
     if (!ready) { pill.innerHTML = '<span>Аккаунт…</span>'; return; }
     if (!user) { pill.innerHTML = '<span>Войти / Аккаунт</span>'; pill.title = 'Войти или зарегистрироваться, чтобы сохранять прогресс в облаке'; return; }
     pill.innerHTML = '<span>👤 ' + esc(user.username) + '</span><span class="mga-cloud ' + status + '">' + cloudLabel() + '</span>';
-    pill.title = 'Аккаунт MarkGame: ' + user.username;
+    pill.title = 'Аккаунт MarkGames: ' + user.username;
   }
 
   function fmtTime(iso) {
@@ -433,7 +433,7 @@
     if (!overlay) return;
     var body = overlay.querySelector('.mga-body');
     if (!user) {
-      body.innerHTML = '<h2>Аккаунт MarkGame</h2>'
+      body.innerHTML = '<h2>Аккаунт MarkGames</h2>'
         + '<div class="mga-tabs"><button type="button" class="mga-tab' + (tab === 'login' ? ' on' : '') + '" data-t="login">Вход</button><button type="button" class="mga-tab' + (tab === 'reg' ? ' on' : '') + '" data-t="reg">Регистрация</button></div>'
         + '<form novalidate>'
         + '<label for="mgaLogin">Логин</label><input id="mgaLogin" name="username" autocomplete="username" maxlength="24" placeholder="Например, Mark_01">'
@@ -459,7 +459,7 @@
         + '<ul class="mga-list">' + items + '</ul>'
         + '<div class="mga-row"><button type="button" class="mga-btn" id="mgaSaveNow">Сохранить сейчас</button><button type="button" class="mga-btn danger" id="mgaLogout">Выйти</button></div>'
         + '<div class="mga-msg" id="mgaMsg"></div>'
-        + '<div class="mga-note">Прогресс всех игр MarkGame привязан к этому аккаунту и доступен на любом устройстве после входа.</div>';
+        + '<div class="mga-note">Прогресс всех игр MarkGames привязан к этому аккаунту и доступен на любом устройстве после входа.</div>';
       body.querySelector('#mgaSaveNow').addEventListener('click', function () { saveNow(body); });
       body.querySelector('#mgaLogout').addEventListener('click', function () { logout(body); });
     }

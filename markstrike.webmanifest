@@ -1,7 +1,7 @@
 {
   "name": "Mark Strike — онлайн 3D-шутер",
   "short_name": "Mark Strike",
-  "description": "Онлайн 3D-шутер Mark Strike от MarkGame: 10 карт, 5 тактических гранат, кейсы со скинами.",
+  "description": "Онлайн 3D-шутер Mark Strike от MarkGames: 10 карт, 5 тактических гранат, кейсы со скинами.",
   "start_url": "/games/standoff.html",
   "scope": "/",
   "display": "standalone",

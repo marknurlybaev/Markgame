@@ -1,15 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MarkGame — игры Марка</title>
+<title>MarkGames — игры Марка</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="common.css">
 <style>
 body{background:radial-gradient(ellipse at top,#1a0838 0%,#07070f 55%) fixed;min-height:100%}
 #bgfx{position:fixed;inset:0;z-index:-1}
-header{text-align:center;padding:50px 20px 20px}
-.logo{font-size:clamp(56px,11vw,120px);font-weight:900;letter-spacing:4px;font-style:italic;
- background:linear-gradient(90deg,#00f0ff,#ff00e6,#ffe600,#00f0ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
- animation:sh 6s linear infinite;filter:drop-shadow(0 0 18px #f0f8) drop-shadow(0 0 4px #0ff)}
-@keyframes sh{to{background-position:300% 0}}
+header{text-align:center;padding:36px 20px 20px}
+.logo{display:flex;flex-direction:column;align-items:center;gap:10px}
+.logo img{width:min(280px,72vw);height:auto;border-radius:28px;box-shadow:0 0 28px rgba(255,0,230,.28),0 0 18px rgba(0,240,255,.22)}
+.logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .tag{color:#9fb3e0;font-size:18px;margin-top:6px}
 .tag b{color:#0ff}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:26px;max-width:1200px;margin:30px auto 40px;padding:0 20px}
@@ -52,10 +51,10 @@ footer{text-align:center;color:#56628a;padding:20px 0 40px;font-size:13px}
  .ps-star{top:auto;bottom:auto;right:16px}
  .ps-btn{align-self:stretch;text-align:center}
 }
-</style><link rel="manifest" href="markstrike.webmanifest"><meta name="theme-color" content="#090d1a"><link rel="icon" type="image/png" href="icon-192.png"></head><body>
+</style><link rel="manifest" href="markstrike.webmanifest"><meta name="theme-color" content="#090d1a"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="description" content="MarkGames — портал игр Марка: гонки, перестрелки, выживание, кейсы и рекорды."></head><body>
 <canvas id="bgfx"></canvas>
 <button class="sound" id="snd" title="Звук">🔊</button>
-<header><div class="logo">MarkGame</div><div class="tag">Крутые игры от <b>Марка</b> · гонки, перестрелки, выживание, кейсы и рекорды!</div></header>
+<header><div class="logo"><img src="icon-512.png" alt="MarkGames" width="280" height="280"><span>MarkGames</span></div><div class="tag">Крутые игры от <b>Марка</b> · гонки, перестрелки, выживание, кейсы и рекорды!</div></header>
 <div class="grid">
  <a class="card" href="games/racer.html" style="--c:#00f0ff"><div class="wrap"><span class="badge">ХИТ</span><canvas data-p="racer" width="540" height="270"></canvas></div><div class="body"><h2>🏎️ Ночная Трасса</h2><p>Гонка на суперкаре по ночному шоссе. Выбери машину, уворачивайся от трафика, жми нитро и проезжай впритирку ради бонусов!</p><div class="meta">← → руль · ↑ газ · Пробел нитро · Рекорд: <span data-best="racer"></span></div><button class="play">Играть</button></div></a>
  <a class="card" href="games/shooter.html" style="--c:#ff8a1e"><div class="wrap"><canvas data-p="shooter" width="540" height="270"></canvas></div><div class="body"><h2>🎯 Спецназ: Операция «Тайфун»</h2><p>Тактический бой: ты и отряд Спецназа против наёмников. Не дай заложить бомбу на точках A и B, а если заложили — разминируй!</p><div class="meta">WASD · мышь · R перезарядка · E разминировать · Рекорд: <span data-best="shooter"></span></div><button class="play">Играть</button></div></a>
@@ -69,14 +68,14 @@ footer{text-align:center;color:#56628a;padding:20px 0 40px;font-size:13px}
  <a class="ps-card" href="https://polarstar.176-124-208-173.sslip.io" target="_blank" rel="noopener">
   <div class="ps-img"><img src="polarstar-promo.jpg" alt="Изделия ручной работы мастерской «Полярная звезда»: вязаный шарф, керамическая звёздочка, блюдце и фигурка кота из позолоченной фольги" width="600" height="338" loading="lazy"></div>
   <div class="ps-body"><span class="ps-star" aria-hidden="true">✦</span>
-   <span class="ps-badge">ОТ СОЗДАТЕЛЯ MARKGAME</span>
+   <span class="ps-badge">ОТ СОЗДАТЕЛЯ MARKGAMES</span>
    <h2>Мастерская «Полярная звезда»</h2>
    <p>Изделия ручной работы: вязание крупной петлёй, авторская керамика и фигурки из позолоченной фольги. Можно на спецзаказ.</p>
    <span class="ps-btn">Перейти в магазин →</span>
   </div>
  </a>
 </section>
-<footer>MarkGame © 2026 · Сделано для Марка · Рекорды сохраняются в этом браузере</footer>
+<footer>MarkGames © 2026 · Сделано для Марка · Рекорды сохраняются в этом браузере</footer>
 <script src="common.js"></script>
 <script src="js/markgame-account.js"></script>
 <script>
