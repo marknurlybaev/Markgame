@@ -740,22 +740,31 @@
   /* ================= WEBSOCKET MULTIPLAYER ================= */
   let ws = null, roomsCache = [], reconTimer = null;
   const VOICE_MARK = '~msvc1~';
-  let voiceEnabled = false, voiceTalking = false, voicePending = false, voiceStream = null;
+  let voiceEnabled = false, voiceTalking = false, voicePending = false, voiceStream = null, voiceKeyHeld = false;
   const voicePeers = new Map(), voiceAudio = new Map(), voiceParts = new Map(), voiceOrphanIce = new Map();
   const chatArchive = [];
 
   function voiceUpdateUI(extra) {
     const toggle = $('voiceToggle'), talk = $('voiceTalk'), status = $('voiceStatus');
+    if (toggle) toggle.style.display = MOBILE ? 'none' : '';
     if (toggle) toggle.textContent = voiceEnabled ? '🎙 Выключить голос' : '🎙 Включить голос';
     if (toggle) toggle.disabled = voicePending;
     if (talk) {
-      talk.disabled = !voiceEnabled;
-      talk.textContent = voiceTalking ? '🔴 Говоришь — отпусти' : 'Зажми, чтобы говорить';
+      talk.style.display = MOBILE ? '' : 'none';
+      talk.disabled = voicePending || (!MOBILE && !voiceEnabled);
+      talk.textContent = voicePending ? '🎙 Подключаю микрофон…' : MOBILE
+        ? (voiceTalking ? '🎙 Микрофон: выключить' : '🎙 Микрофон: включить')
+        : (voiceTalking ? '🔴 Говоришь — отпусти C' : 'Зажми C, чтобы говорить');
+      talk.setAttribute('aria-label', MOBILE
+        ? (voiceTalking ? 'Выключить микрофон' : 'Включить микрофон')
+        : 'Удерживай C, чтобы говорить');
       talk.classList.toggle('talking', voiceTalking);
     }
     if (status) {
       const connected = [...voicePeers.values()].filter(p => p.pc.connectionState === 'connected').length;
-      status.textContent = extra || (voiceEnabled ? 'V / кнопка · игроков на связи: ' + connected : 'Голос выключен');
+      status.textContent = extra || (voiceEnabled
+        ? (MOBILE ? (voiceTalking ? 'Микрофон включён' : 'Микрофон выключен') : 'Держи C, чтобы говорить') + ' · игроков на связи: ' + connected
+        : (MOBILE ? 'Нажми кнопку микрофона' : 'Голос выключен · держи C, чтобы говорить'));
     }
   }
   function voiceSetTalking(value) {
@@ -898,9 +907,9 @@
   function announceVoicePeer(peerId) {
     if (voiceEnabled && peerId != null) sendVoiceSignal(peerId, { k: 'hello' });
   }
-  async function toggleVoice() {
+  async function enableVoice(startTalking) {
     if (voicePending) return;
-    if (voiceEnabled) { stopVoice(true); return; }
+    if (voiceEnabled) return;
     if (!inGame || !currentRoom) { toast('Сначала войди в комнату'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { voiceUpdateUI('Браузер не поддерживает микрофон'); return; }
     voicePending = true;
@@ -909,9 +918,11 @@
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
       if (!inGame || !currentRoom) { stream.getTracks().forEach(track => track.stop()); voicePending = false; voiceUpdateUI(); return; }
       voiceStream = stream;
-      voiceEnabled = true; voiceTalking = false; voiceStream.getAudioTracks().forEach(t => { t.enabled = false; });
+      voiceEnabled = true;
+      voiceTalking = Boolean(startTalking && (MOBILE || voiceKeyHeld));
+      voiceStream.getAudioTracks().forEach(t => { t.enabled = voiceTalking; });
       voicePending = false;
-      voiceUpdateUI('Микрофон готов · зажми V или кнопку');
+      voiceUpdateUI(voiceTalking ? 'Микрофон включён' : (MOBILE ? 'Нажми кнопку микрофона' : 'Микрофон готов · держи C, чтобы говорить'));
       for (const id of remotePlayers.keys()) announceVoicePeer(id);
     } catch (e) {
       voiceStream = null;
@@ -919,9 +930,19 @@
       voiceUpdateUI(e && e.name === 'NotAllowedError' ? 'Разреши микрофон в браузере' : 'Не получилось включить микрофон');
     }
   }
+  async function toggleVoice() {
+    if (voicePending) return;
+    if (voiceEnabled) { stopVoice(true); return; }
+    await enableVoice(false);
+  }
+  async function toggleMobileMic() {
+    if (voicePending) return;
+    if (!voiceEnabled) { await enableVoice(true); return; }
+    voiceSetTalking(!voiceTalking);
+  }
   function stopVoice(notifyPeers) {
     if (notifyPeers) for (const id of voicePeers.keys()) sendVoiceSignal(id, { k: 'bye' });
-    voiceTalking = false; voiceEnabled = false; voicePending = false;
+    voiceKeyHeld = false; voiceTalking = false; voiceEnabled = false; voicePending = false;
     for (const entry of voicePeers.values()) entry.pc.close();
     voicePeers.clear();
     for (const audio of voiceAudio.values()) { audio.pause(); audio.srcObject = null; audio.remove(); }
@@ -933,14 +954,8 @@
   function initVoiceControls() {
     const toggle = $('voiceToggle'), talk = $('voiceTalk');
     const searchToggle = $('chatSearchToggle'), searchWrap = $('chatSearchWrap'), searchInput = $('chatSearchInput');
-    if (toggle) toggle.addEventListener('click', toggleVoice);
-    if (talk) {
-      const start = e => { if (!voiceEnabled) return; e.preventDefault(); talk.setPointerCapture?.(e.pointerId); voiceSetTalking(true); };
-      const stop = () => voiceSetTalking(false);
-      talk.addEventListener('pointerdown', start); talk.addEventListener('pointerup', stop);
-      talk.addEventListener('pointercancel', stop); talk.addEventListener('lostpointercapture', stop);
-      talk.addEventListener('contextmenu', e => e.preventDefault());
-    }
+    if (toggle && !MOBILE) toggle.addEventListener('click', toggleVoice);
+    if (talk && MOBILE) talk.addEventListener('click', toggleMobileMic);
     if (searchToggle && searchWrap && searchInput) {
       searchToggle.addEventListener('click', () => {
         const opening = searchWrap.classList.contains('hidden');
@@ -1771,19 +1786,23 @@
       if (document.pointerLockElement) document.exitPointerLock();
       $('chatSearchInput').focus(); e.preventDefault(); return;
     }
-    if (e.code === 'KeyM' && !buyMenuOpen && !e.repeat) { toggleVoice(); e.preventDefault(); return; }
     if (e.code === 'KeyB' && !e.repeat) { toggleBuyMenu(); e.preventDefault(); return; }
     if (buyMenuOpen) {
       if (e.code === 'Escape') { closeBuyMenu(true); e.preventDefault(); }
       return;
     }
-    if (e.code === 'KeyV' && voiceEnabled) { voiceSetTalking(true); e.preventDefault(); return; }
+    if (e.code === 'KeyC') {
+      voiceKeyHeld = true;
+      if (voiceEnabled) voiceSetTalking(true);
+      else if (!voicePending) enableVoice(true);
+      e.preventDefault(); return;
+    }
     keys[e.code] = true;
     if (e.code === 'Tab') { showScoreboard = true; e.preventDefault(); }
     if (e.code === 'KeyR') startReload();
     if (e.code === 'KeyF') { vmInspect(); e.preventDefault(); }
     if (e.code === 'KeyE' && !e.repeat) { interactDoor(); e.preventDefault(); }
-    if ((e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') && !e.repeat) { crouchToggle = !crouchToggle; }
+    if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat) { crouchToggle = !crouchToggle; }
     if (e.code === 'ControlLeft' || e.code === 'ControlRight') e.preventDefault();
     if (e.code === 'Digit1') switchPrimary();
     if (e.code === 'Digit2') switchSlot(2);
@@ -1798,10 +1817,10 @@
   });
   window.addEventListener('keyup', (e) => {
     keys[e.code] = false;
-    if (e.code === 'KeyV') voiceSetTalking(false);
+    if (e.code === 'KeyC') { voiceKeyHeld = false; voiceSetTalking(false); }
     if (e.code === 'Tab') showScoreboard = false;
   });
-  window.addEventListener('blur', () => voiceSetTalking(false));
+  window.addEventListener('blur', () => { voiceKeyHeld = false; voiceSetTalking(false); });
 
   glc.addEventListener('mousedown', (e) => {
     if (!inGame || chatOpen || buyMenuOpen) return;
