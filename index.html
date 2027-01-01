@@ -51,9 +51,106 @@ footer{text-align:center;color:#56628a;padding:20px 0 40px;font-size:13px}
  .ps-star{top:auto;bottom:auto;right:16px}
  .ps-btn{align-self:stretch;text-align:center}
 }
+
+.mg-install{width:calc(100% - 40px);max-width:1160px;margin:18px auto 0;padding:18px 22px 14px;border-radius:22px;text-align:center;
+ background:linear-gradient(135deg,rgba(14,22,49,.96),rgba(9,8,21,.96) 55%,rgba(35,12,48,.96));
+ border:1px solid rgba(255,255,255,.10);box-shadow:0 12px 36px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05);
+ border-color:rgba(180,120,255,.30)}
+.mg-install[hidden]{display:none}
+.mg-install-inner{display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px;text-align:left}
+.mg-install h2{margin:0;color:#fff;font-size:25px;line-height:1.2;letter-spacing:-.3px}
+.mg-install h2 span{background:linear-gradient(90deg,#00e5ff,#ff36e6 55%,#ffa43b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mg-install .mg-sub{margin:6px 0 0;color:#aebce0;font-size:14px;line-height:1.4}
+.mg-install-buttons{display:flex;gap:12px}
+.mg-download{position:relative;display:flex;align-items:center;gap:13px;min-width:278px;min-height:66px;padding:10px 17px;border-radius:16px;
+ color:#fff;text-decoration:none;background:linear-gradient(135deg,#172047,#12132b) padding-box,linear-gradient(100deg,#28445e,#493064 55%,#593c40) border-box;
+ border:1.5px solid transparent;transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+.mg-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(0,240,255,.10);color:#43e8ff}
+.mg-download-windows .mg-icon{background:rgba(255,64,220,.12);color:#ff72df}
+.mg-icon svg{width:27px;height:27px;display:block}
+.mg-text{display:flex;flex-direction:column;gap:3px;flex:1;white-space:nowrap;text-align:left}
+.mg-text strong{font-size:17px;font-weight:800;line-height:1.15}
+.mg-text small{font-size:12px;color:#b3c0df;line-height:1.2}
+.mg-arrow{width:20px;height:20px;flex:none;color:#fff}
+.mg-download.is-current{background:linear-gradient(135deg,#172143,#241236) padding-box,linear-gradient(100deg,#00e5ff,#ff36e6 55%,#ffa43b) border-box;
+ box-shadow:0 0 22px rgba(255,0,230,.23),0 0 12px rgba(0,240,255,.13)}
+.mg-download:hover{transform:translateY(-2px);background:linear-gradient(135deg,#1d2852,#2b1642) padding-box,linear-gradient(100deg,#00e5ff,#ff36e6 55%,#ffa43b) border-box;
+ box-shadow:0 0 25px rgba(255,0,230,.28)}
+.mg-download:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.mg-download:active{transform:translateY(0)}
+.mg-install .mg-hints{margin:12px 0 0;color:#a6b3d2;font-size:12px;line-height:1.5}
+.mg-hints span + span::before{content:"·";margin:0 10px;color:#6e7ca6}
+@media(max-width:1180px){
+ .mg-install-inner{grid-template-columns:1fr;gap:12px;text-align:center}
+ .mg-install-buttons{justify-content:center}
+}
+@media(max-width:760px){
+ .mg-install{width:calc(100% - 24px);margin:10px auto 0;padding:14px 12px 12px;border-radius:18px}
+ .mg-install-heading{padding:0 38px 0 4px;text-align:left;min-height:40px;display:flex;flex-direction:column;justify-content:center}
+ .mg-install h2{font-size:19px}
+ .mg-install .mg-sub{font-size:12px;margin-top:3px}
+ .mg-install-buttons{flex-direction:column;gap:9px}
+ .mg-download{min-width:0;width:100%;min-height:54px;padding:8px 12px;border-radius:13px;gap:11px}
+ .mg-icon{width:36px;height:36px;border-radius:10px}
+ .mg-icon svg{width:23px;height:23px}
+ .mg-text strong{font-size:16px}
+ .mg-text small{font-size:11px}
+ .mg-install .mg-hints{margin-top:10px;font-size:11px;line-height:1.45}
+ .mg-hints span{display:block}
+ .mg-hints span + span::before{content:none}
+ header{padding-top:22px}
+ .logo img{width:min(210px,56vw)}
+}
+@media(max-width:1180px) and (min-width:761px){
+ .mg-install-heading{padding:0 38px;min-height:40px}
+}
+@media(min-width:1181px){
+ .mg-install{width:calc(100% - 144px)}
+}
+@media(max-width:350px){
+ .mg-download{padding:8px;gap:7px}
+ .mg-text strong{font-size:14px}
+ .mg-arrow{display:none}
+}
+@media(prefers-reduced-motion:reduce){.mg-download{transition:none}.mg-download:hover{transform:none}}
+
+.mg-install{margin-top:56px}
+@media(max-width:760px){
+ .mg-install{margin-top:52px}
+ .mg-install-heading{padding:0;text-align:left;min-height:0}
+}
+@media(max-width:1180px) and (min-width:761px){
+ .mg-install-heading{padding:0;min-height:0}
+}
+.mg-install-buttons .mg-download{min-width:300px}
+@media(max-width:760px){.mg-install-buttons .mg-download{min-width:0}}
 </style><link rel="manifest" href="markstrike.webmanifest"><meta name="theme-color" content="#090d1a"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="description" content="MarkGames — портал игр Марка: гонки, перестрелки, выживание, кейсы и рекорды."></head><body>
 <canvas id="bgfx"></canvas>
 <button class="sound" id="snd" title="Звук">🔊</button>
+<section class="mg-install" id="mg-install" aria-labelledby="mg-install-title">
+ <div class="mg-install-inner">
+  <div class="mg-install-heading"><h2 id="mg-install-title">Установите <span>MarkGames</span></h2><p class="mg-sub">Все игры в одном приложении</p></div>
+  <div class="mg-install-buttons">
+   <a class="mg-download mg-download-android" data-os="android" href="/downloads/MarkGames-Android.apk" download="MarkGames-Android.apk">
+    <span class="mg-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.2 9.2h11.6a.8.8 0 0 1 .8.8v7.5a1 1 0 0 1-1 1H16v2.3a1.25 1.25 0 0 1-2.5 0V18.5h-3v2.3a1.25 1.25 0 0 1-2.5 0V18.5H6.4a1 1 0 0 1-1-1V10a.8.8 0 0 1 .8-.8ZM3.1 9.5a1.2 1.2 0 0 1 1.2 1.2v5.1a1.2 1.2 0 0 1-2.4 0v-5.1a1.2 1.2 0 0 1 1.2-1.2Zm17.8 0a1.2 1.2 0 0 1 1.2 1.2v5.1a1.2 1.2 0 0 1-2.4 0v-5.1a1.2 1.2 0 0 1 1.2-1.2ZM15.6 3.7l1.4-1.8a.4.4 0 0 1 .6.5L16.2 4.1A6.2 6.2 0 0 1 18.6 8.2H5.4a6.2 6.2 0 0 1 2.4-4.1L6.4 2.4a.4.4 0 0 1 .6-.5l1.4 1.8a6.7 6.7 0 0 1 7.2 0ZM9 6.6a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6Zm6 0a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6Z"/></svg></span>
+    <span class="mg-text"><strong>Скачать для Android</strong><small>APK · версия 1.0.1</small></span><svg class="mg-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/></svg></a>
+   <a class="mg-download mg-download-windows" data-os="windows" href="/downloads/MarkGames-Windows.zip" download="MarkGames-Windows.zip">
+    <span class="mg-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 3.5h8.7v8H2.5v-8Zm9.6 0h9.4v8h-9.4v-8ZM2.5 12.4h8.7v8.1H2.5v-8.1Zm9.6 0h9.4v8.1h-9.4v-8.1Z"/></svg></span>
+    <span class="mg-text"><strong>Скачать для Windows</strong><small>ZIP · Windows 10 и 11</small></span><svg class="mg-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/></svg></a>
+  </div>
+ </div>
+ <p class="mg-hints"><span>Android: если телефон спросит, разрешите установку из неизвестных источников.</span><span>Windows: распакуйте архив и запустите «Установить.bat».</span></p>
+</section>
+<script>
+(function(){
+ var ua=navigator.userAgent||'';
+ var panel=document.getElementById('mg-install');
+ // In the installed app there is no need to offer another installation.
+ if(/MarkGameApp\//.test(ua)||window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true){panel.hidden=true;return;}
+ var os=/Android/i.test(ua)?'android':(/Windows NT/i.test(ua)?'windows':'');
+ if(os)panel.querySelector('[data-os="'+os+'"]').classList.add('is-current');
+})();
+</script>
 <header><div class="logo"><img src="icon-512.png" alt="MarkGames" width="280" height="280"><span>MarkGames</span></div><div class="tag">Крутые игры от <b>Марка</b> · гонки, перестрелки, выживание, кейсы и рекорды!</div></header>
 <div class="grid">
  <a class="card" href="games/racer.html" style="--c:#00f0ff"><div class="wrap"><span class="badge">ХИТ</span><canvas data-p="racer" width="540" height="270"></canvas></div><div class="body"><h2>🏎️ Ночная Трасса</h2><p>Гонка на суперкаре по ночному шоссе. Выбери машину, уворачивайся от трафика, жми нитро и проезжай впритирку ради бонусов!</p><div class="meta">← → руль · ↑ газ · Пробел нитро · Рекорд: <span data-best="racer"></span></div><button class="play">Играть</button></div></a>
