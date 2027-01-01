@@ -1,6 +1,6 @@
 // Mark Strike service worker: минимальный кэш только для установки PWA.
 // HTML/JS всегда берутся из сети (network-first), WebSocket не перехватывается.
-const CACHE = 'markstrike-v31';
+const CACHE = 'markstrike-v32';
 const PRECACHE = ['/markstrike.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
