@@ -1,0 +1,34 @@
+Football visual assets
+
+Player body, face, eyes, hair, kit and boots
+- footballer.glb, derived from MakeHuman system assets and fitted for a football skeleton.
+- MakeHuman assets: CC0 1.0 Universal (public domain)
+  https://creativecommons.org/publicdomain/zero/1.0/
+- Source package: http://www.makehumancommunity.org
+- The bundled file is the player model published with soccerviewer
+  (https://github.com/andrewRowlinson/soccerviewer), whose player mesh,
+  face, eyes, hair, eyebrows and eyelashes come from MakeHuman CC0 assets
+  (base mesh, skin "Young caucasian male 2", brown eyes, hair "short02",
+  eyebrow001, eyelashes01). soccerviewer's fitting, kit shells and boot
+  model are MIT-licensed; the boot model is original work of that project.
+- File: games/models/footballer.glb
+- Faces in the game are this invented generic head, recoloured and varied
+  by hair, beard and skin tone. They are not real people.
+
+Skeleton and animations
+- footballer-clips.glb, trimmed from the public-domain GameplayFootball /
+  Google Research Football skeleton and clips, as converted by soccerviewer.
+- License: The Unlicense (public domain)
+  https://github.com/BazkieBumpercar/GameplayFootball
+  https://github.com/google-research/football
+- Clips kept: idle, walk, sprint, pass, shot, header, slide tackle,
+  keeper dive, keeper hold, celebration.
+- File: games/models/footballer-clips.glb
+
+Loader
+- THREE.GLTFLoader and THREE.SkeletonUtils from three.js r147 examples
+- License: MIT
+- Files: js/GLTFLoader.js, js/SkeletonUtils.js
+
+Stadium, pitch, crowd, lighting and kit colours are generated in
+games/football-match.js.

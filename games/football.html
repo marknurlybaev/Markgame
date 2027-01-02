@@ -135,7 +135,9 @@ body.touchmode .hints{display:none}
 <script src="../common.js"></script>
 <script src="../js/markgame-account.js"></script>
 <script src="../js/three.min.js"></script>
-<script src="football-match.js?v=34"></script>
+<script src="../js/GLTFLoader.js"></script>
+<script src="../js/SkeletonUtils.js"></script>
+<script src="football-match.js?v=39"></script>
 <script>
 'use strict';
 const SAVE_KEY='mg_football_save';
@@ -644,6 +646,7 @@ function scoreGoal(side){
  if(scorer){scorer.act='celebrate';scorer.animT=3}
  match.phase='goal';match.phaseT=6.2;b.owner=null;b.vx=b.vy=0;
  FootballMatch.startReplay(scorer);
+ FootballMatch.cheer();
 }
 function resetKickoff(team){
  match.kickTeam=team;match.ball={x:52.5,y:34,z:0,vx:0,vy:0,vz:0,owner:null,lastTeam:team};
@@ -863,10 +866,14 @@ resize();renderMenu();requestAnimationFrame(frame);
 (()=>{
  const demo=new URLSearchParams(location.search).get('demo');
  if(demo==='pack'){SV.coins=Math.max(SV.coins,4000);renderPacks();openPack('gold')}
- if(demo==='match'||demo==='play'||demo==='goal'||demo==='close'||demo==='dive'){startMatch({home:'sv',away:'zo',userHome:true,from:'quick'})}
- if(demo==='goal')setTimeout(()=>FootballMatch.forceGoal(0),900);
- if(demo==='close')setTimeout(()=>FootballMatch.forceCloseup(),700);
- if(demo==='dive')setTimeout(()=>FootballMatch.forceDive(),700);
+ if(demo==='match'||demo==='play'||demo==='goal'||demo==='close'||demo==='dive'||demo==='stadium'||demo==='celebrate'){startMatch({home:'sv',away:'zo',userHome:true,from:'quick'})}
+ const whenPlayers=fn=>{const t=setInterval(()=>{const s=window.FootballGame&&FootballGame.state(); if(s&&s.players===22){clearInterval(t);fn();}},80);};
+ if(demo==='match')whenPlayers(()=>FootballMatch.forceBroadcast());
+ if(demo==='stadium')whenPlayers(()=>FootballMatch.forceStadium());
+  if(demo==='celebrate')whenPlayers(()=>{FootballMatch.forceCelebrate()});
+ if(demo==='goal')whenPlayers(()=>FootballMatch.forceGoal(0));
+ if(demo==='close')whenPlayers(()=>FootballMatch.forceCloseup());
+ if(demo==='dive')whenPlayers(()=>FootballMatch.forceDive());
  if(demo==='club')renderClub();
  if(demo==='play'){
   let t=0;const iv=setInterval(()=>{
