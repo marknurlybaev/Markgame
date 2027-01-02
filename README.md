@@ -19,7 +19,7 @@
 - `games/ms-cases.js` — кейсы, редкости, износ, StatTrak и каталог скинов.
 - `games/ms-maps.js` — 10 карт Mark Strike, процедурные текстуры и превью.
 - `games/cases.html` — редирект на кейсы внутри Mark Strike.
-- `games/racer.html`, `games/shooter.html`, `games/sias.html`, `games/survival.html`, `games/drag.html`, `games/aim.html` — остальные браузерные игры MarkGames.
+- `games/racer.html`, `games/shooter.html`, `games/sias.html`, `games/survival.html`, `games/drag.html`, `games/aim.html`, `games/football.html` — остальные браузерные игры MarkGames, включая «Футбол».
 
 ## Деплой
 

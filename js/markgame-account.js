@@ -13,6 +13,7 @@
     shooter:    { title: 'Спецназ: Операция «Тайфун»', keys: ['mg_best_shooter'] },
     drag:       { title: 'Драг 402', keys: ['mg_drag_lvl', 'mg_best_drag'] },
     aim:        { title: 'Неоновый Тир', keys: ['mg_best_aim'] },
+    football:   { title: 'Футбол', keys: ['mg_football_save', 'mg_best_football'] },
     settings:   { title: 'Настройки звука', keys: ['mg_mute'] }
   };
   var KEY2GAME = {};
@@ -31,6 +32,7 @@
   else if (file === 'shooter.html') CURRENT = 'shooter';
   else if (file === 'drag.html') CURRENT = 'drag';
   else if (file === 'aim.html') CURRENT = 'aim';
+  else if (file === 'football.html') CURRENT = 'football';
   var IS_HOME = !CURRENT;
   var IS_MS = CURRENT === 'markstrike';
 
